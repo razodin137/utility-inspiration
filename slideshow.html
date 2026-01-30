@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Slideshow Presentation</title>
+    <style>
+        body { margin: 0; }
+        canvas { display: block; }
+    </style>
+</head>
+<body>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Initialize scene, camera, and renderer
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        // Add a plane to the scene for text
+        const geometry = new THREE.PlaneGeometry(5, 3);
+        const material = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+        const plane = new THREE.Mesh(geometry, material);
+        scene.add(plane);
+
+        // List of questions
+        const questions = [
+            "What is your favorite book and why?",
+            "How do you spend your weekends?",
+            "What is one skill you wish you had?",
+            "Describe your perfect day.",
+            "What is the most interesting place you've visited?"
+        ];
+
+        let currentQuestionIndex = 0;
+        const questionText = document.createElement('div');
+        questionText.style.position = 'absolute';
+        questionText.style.width = '100%';
+        questionText.style.textAlign = 'center';
+        questionText.style.top = '50%';
+        questionText.style.fontSize = '24px';
+        questionText.style.color = 'black';
+        document.body.appendChild(questionText);
+
+        function updateQuestion() {
+            questionText.innerHTML = questions[currentQuestionIndex];
+            currentQuestionIndex = (currentQuestionIndex + 1) % questions.length;
+        }
+
+        camera.position.z = 7;
+
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+            renderer.render(scene, camera);
+        }
+
+        // Change question every 3 seconds
+        setInterval(updateQuestion, 3000);
+        updateQuestion();
+        animate();
+    </script>
+</body>
+</html>

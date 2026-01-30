@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Herro - Premium T-Shirts by My Wife</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css">
+    <style>
+        :root {
+            --violet: #7C3AED;
+            --licorice: #1F1F1F;
+            --water: #F0F9FF;
+            --white-smoke: #F5F5F5;
+        }
+
+        .button--primary {
+            background-color: var(--violet);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px;
+            display: inline-block;
+            transition: all 0.3s ease;
+        }
+
+        .button--primary:hover {
+            background-color: #6D28D9;
+        }
+
+        .button--secondary {
+            border: 2px solid var(--violet);
+            color: var(--violet);
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px;
+            display: inline-block;
+            transition: all 0.3s ease;
+        }
+
+        .button--secondary:hover {
+            background-color: var(--violet);
+            color: white;
+        }
+
+        .button--md {
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        .shadow-container {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
+                        0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .feature-card--image {
+            transition: transform 0.3s ease;
+        }
+
+        .group:hover .feature-card--image {
+            transform: translateY(-0.75rem);
+        }
+
+        .font-handscript {
+            font-family: 'Satisfy', cursive;
+        }
+
+        .font-ppeditorialnew {
+            font-family: 'Georgia', serif;
+        }
+
+        /* Add other custom styles as needed */
+        
+        /* Add blur-up loading effect for images */
+        .image-blur-wrapper {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .image-blur {
+            filter: blur(0);
+            transition: filter 0.3s ease-out;
+        }
+        
+        .image-blur.loading {
+            filter: blur(10px);
+        }
+    </style>
+    <!-- Add Google Font for handscript -->
+    <link href="https://fonts.googleapis.com/css2?family=Satisfy&display=swap" rel="stylesheet">
+</head>
+<body>
+    <main>
+        <!-- Hero Section -->
+        <section class="md:px-10 px-6 bg-white-smoke py-16 md:pb-32">
+            <div class="grid md:grid-cols-12 items-start justify-center gap-x-12 mx-auto md:px-0">
+                <div class="md:col-span-3">
+                    <div class="image-blur-wrapper">
+                        <img 
+                            src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800&auto=format&fit=crop&q=80"
+                            alt="Person wearing minimalist white t-shirt"
+                            class="hidden md:block max-w-full object-cover rounded-lg shadow-lg image-blur"
+                            loading="lazy"
+                        />
+                    </div>
+                </div>
+                <div class="md:col-span-6">
+                    <h1 class="text-center text-6xl md:text-4xl lg:text-7xl mb-3">
+                        Style with comfort.<br>Fashion with purpose.
+                    </h1>
+                    <h2 class="font-handscript text-center text-5xl md:text-3xl lg:text-6xl text-violet border-b-licorice border-b-2 max-w-sm mx-auto min-h-[50px]">
+                        Wear your story.
+                    </h2>
+                    <p class="max-w-md mx-auto mt-14 text-center font-medium">
+                        Herro creates unique, comfortable t-shirts that express your personality. Each design tells a story, crafted with care and printed with pride.
+                    </p>
+                    <div class="flex flex-col md:flex-row gap-4 items-center justify-center mt-16">
+                        <a class="button--primary button--md" href="/shop">Shop Collection</a>
+                        <a class="button--secondary button--md" href="/custom">Custom Orders</a>
+                    </div>
+                </div>
+                <div class="md:col-span-3">
+                    <div class="image-blur-wrapper">
+                        <img 
+                            src="https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=800&auto=format&fit=crop&q=80"
+                            alt="Creative t-shirt design display"
+                            class="hidden md:block w-full h-full object-cover rounded-lg shadow-lg image-blur"
+                            loading="lazy"
+                        />
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Features Section -->
+        <section class="md:px-10 px-6 bg-white-smoke py-16">
+            <div class="container mx-auto bg-white border-2 border-licorice rounded-xl py-16 p-10 shadow-container">
+                <h2 class="text-center text-5xl mb-16">
+                    The perfect t-shirt for <span class="font-handscript text-violet">every</span>
+                    <span class="md:block">style and occasion.</span>
+                </h2>
+                <div class="grid grid-cols-1 gap-y-8 md:gap-y-0 md:grid-cols-5">
+                    <div>
+                        <img 
+                            src="https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=400&auto=format&fit=crop&q=80"
+                            alt="Premium fabric close-up"
+                            class="md:block mx-auto max-w-full h-32 w-32 object-cover rounded-full border-4 border-violet-100"
+                        />
+                        <h3 class="font-ppeditorialnew text-4xl text-center my-8">Quality</h3>
+                        <p class="text-center font-medium">Premium materials and careful craftsmanship ensure comfort and durability.</p>
+                    </div>
+                    
+                    <div class="self-center text-center">
+                        <div class="border-2 border-licorice rounded-full px-6 py-1 shadow-button hidden md:inline-block">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M18 8L22 12L18 16" />
+                                <path d="M2 12H22" />
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div>
+                        <img 
+                            src="/api/placeholder/130/130"
+                            alt="Design icon"
+                            class="md:block mx-auto max-w-full"
+                        />
+                        <h3 class="font-ppeditorialnew text-4xl text-center my-8">Design</h3>
+                        <p class="text-center font-medium">Unique artwork and creative designs that make a statement and stand out.</p>
+                    </div>
+
+                    <div class="self-center text-center">
+                        <div class="border-2 border-licorice rounded-full px-6 py-1 shadow-button hidden md:inline-block">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M18 8L22 12L18 16" />
+                                <path d="M2 12H22" />
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div>
+                        <img 
+                            src="/api/placeholder/130/130"
+                            alt="Sustainability icon"
+                            class="md:block mx-auto max-w-full"
+                        />
+                        <h3 class="font-ppeditorialnew text-4xl text-center my-8">Sustainable</h3>
+                        <p class="text-center font-medium">Eco-friendly materials and responsible production practices for a better tomorrow.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Featured Products Section -->
+        <section class="md:px-10 px-6 py-32 px-6" style="background-color: var(--licorice);">
+            <div class="container mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="space-y-14 text-center md:text-left">
+                    <h2 class="text-white text-xl" style="font-family: 'Work Sans', sans-serif;">FEATURED DESIGNS</h2>
+                    <img 
+                        src="https://images.unsplash.com/photo-1607345366928-199ea26cfe3e?w=400&auto=format&fit=crop&q=80"
+                        alt="Star icon"
+                        class="md:block mx-auto md:mx-0 w-32 h-32 object-cover rounded-full border-4 border-violet-400"
+                    />
+                    <h3 class="font-ppeditorialnew text-5xl text-white leading-normal px-4">
+                        Express your <span class="font-handscript text-violet">personality</span>
+                        <span class="md:block">with every wear</span>
+                    </h3>
+                </div>
+
+                <!-- Featured Product Cards -->
+                <div class="group bg-white rounded-md overflow-hidden md:min-h-[700px]">
+                    <div class="h-[400px] overflow-hidden">
+                        <img 
+                            src="https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=800&auto=format&fit=crop&q=80"
+                            alt="Classic white t-shirt design"
+                            class="feature-card--image object-cover w-full h-full"
+                        />
+                    </div>
+                    <div class="p-6 text-center">
+                        <h3 class="font-ppeditorialnew text-4xl mb-4">Classic Design 1</h3>
+                        <p class="text-lg mb-4">$29.99</p>
+                        <button class="button--primary button--md">Add to Cart</button>
+                    </div>
+                </div>
+
+                <div class="group bg-white rounded-md overflow-hidden md:min-h-[700px]">
+                    <div class="h-[400px] overflow-hidden">
+                        <img 
+                            src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800&auto=format&fit=crop&q=80"
+                            alt="Artist series t-shirt design"
+                            class="feature-card--image object-cover w-full h-full"
+                        />
+                    </div>
+                    <div class="p-6 text-center">
+                        <h3 class="font-ppeditorialnew text-4xl mb-4">Classic Design 2</h3>
+                        <p class="text-lg mb-4">$29.99</p>
+                        <button class="button--primary button--md">Add to Cart</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Call to Action Section -->
+        <section class="md:px-10 px-6 py-32 px-6" style="background-color: var(--water);">
+            <div class="container mx-auto bg-white grid grid-cols-1 gap-6 md:grid-cols-3 items-center border-2 border-licorice rounded-xl py-16 p-16 shadow-container">
+                <div class="md:col-span-1">
+                    <img 
+                        src="https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=800&auto=format&fit=crop&q=80"
+                        alt="Lifestyle fashion shot"
+                        class="md:block mx-auto w-full h-[300px] object-cover rounded-lg shadow-lg"
+                    />
+                </div>
+                <div class="md:col-span-2">
+                    <h2 class="text-5xl md:text-6xl mb-14 leading-tight">
+                        Find your perfect <span class="font-handscript text-violet">style</span> today
+                    </h2>
+                    <a class="button--secondary button--md max-w-fit" href="/shop">Shop Now</a>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // Add any necessary JavaScript for interactivity
+        document.querySelectorAll('.button--primary, .button--secondary').forEach(button => {
+            button.addEventListener('mouseover', () => {
+                button.style.transform = 'translateY(-2px)';
+            });
+            button.addEventListener('mouseout', () => {
+                button.style.transform = 'translateY(0)';
+            });
+        });
+        
+        // Add image loading animation
+        document.addEventListener('DOMContentLoaded', () => {
+            const images = document.querySelectorAll('.image-blur');
+            images.forEach(img => {
+                img.classList.add('loading');
+                img.onload = () => {
+                    img.classList.remove('loading');
+                };
+            });
+        });
+    </script>
+</body>
+</html>

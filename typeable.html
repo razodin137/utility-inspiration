@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Warping Text Boxes - Advanced</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.2/p5.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background-color: #f0f0f0;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <script>
+    let textBoxes = [];
+    let canvas;
+    let activeBox = null;
+    let isDragging = false;
+    let isResizing = false;
+    let dragOffset = { x: 0, y: 0 };
+    let dragVelocity = { x: 0, y: 0 };
+    const CLICK_RADIUS = 114; // Approximately 3cm at 96 DPI
+
+    function setup() {
+      canvas = createCanvas(800, 600);
+      canvas.parent('canvas-container');
+      textAlign(CENTER, CENTER);
+    }
+
+    function draw() {
+      background(220);
+      
+      for (let box of textBoxes) {
+        drawWarpedText(box);
+      }
+
+      if (activeBox) {
+        fill(0);
+        rect(activeBox.x + activeBox.width - 10, activeBox.y + activeBox.height - 10, 10, 10);
+      }
+
+      // Update drag velocity
+      if (isDragging && activeBox) {
+        dragVelocity.x = mouseX - pmouseX;
+        dragVelocity.y = mouseY - pmouseY;
+      } else {
+        dragVelocity.x *= 0.9;
+        dragVelocity.y *= 0.9;
+      }
+    }
+
+    function drawWarpedText(box) {
+      let boxCenter = createVector(box.x + box.width / 2, box.y + box.height / 2);
+      let mouseVector = createVector(mouseX - boxCenter.x, mouseY - boxCenter.y);
+      let distortion = mouseVector.mag() / 100;
+
+      push();
+      translate(box.x, box.y);
+      
+      // Apply ripple and drag effects
+      let time = millis() / 1000;
+      let rippleFreq = 2 * PI / box.rippleDuration;
+      let rippleAmp = box.rippleAmplitude * max(0, 1 - (time - box.rippleStartTime) / box.rippleDuration);
+      
+      // Draw warped background
+      fill(255, 255, 255, 180);
+      beginShape();
+      for (let i = 0; i <= box.width; i += 10) {
+        for (let j = 0; j <= box.height; j += 10) {
+          let xOff = sin(i * 0.1 + frameCount * 0.05) * distortion;
+          let yOff = cos(j * 0.1 + frameCount * 0.05) * distortion;
+          let rippleOffset = rippleAmp * sin(rippleFreq * (time - box.rippleStartTime) - 
+                             dist(i, j, box.width/2, box.height/2) / 10);
+          let rippleX = rippleOffset * cos(box.rippleAngle);
+          let rippleY = rippleOffset * sin(box.rippleAngle);
+          let dragX = sin(j * 0.1) * dragVelocity.x;
+          let dragY = sin(i * 0.1) * dragVelocity.y;
+          vertex(i + xOff + rippleX + dragX, j + yOff + rippleY + dragY);
+        }
+      }
+      endShape(CLOSE);
+
+      // Calculate text size based on box dimensions
+      let fontSize = min(box.width / 10, box.height / 5);
+      textSize(fontSize);
+
+      // Draw warped text with intersections
+      let lines = box.text.split('\n');
+      for (let i = 0; i < lines.length; i++) {
+        let line = lines[i];
+        let visibleChars = min(box.visibleChars, line.length);
+        for (let j = 0; j < visibleChars; j++) {
+          let x = (j - line.length/2 + 0.5) * fontSize + box.width/2;
+          let y = (i - lines.length/2 + 0.5) * fontSize * 1.5 + box.height/2;
+          let xOff = sin(x * 0.1 + frameCount * 0.05) * distortion;
+          let yOff = cos(y * 0.1 + frameCount * 0.05) * distortion;
+          let rippleOffset = rippleAmp * sin(rippleFreq * (time - box.rippleStartTime) - 
+                             dist(x, y, box.width/2, box.height/2) / 10);
+          let rippleX = rippleOffset * cos(box.rippleAngle);
+          let rippleY = rippleOffset * sin(box.rippleAngle);
+          let dragX = sin(y * 0.1) * dragVelocity.x * 0.5;
+          let dragY = sin(x * 0.1) * dragVelocity.y * 0.5;
+          
+          // Calculate intersection with box lines
+          let intersectionX = (x + xOff + rippleX + dragX) % 20 - 10;
+          let intersectionY = (y + yOff + rippleY + dragY) % 20 - 10;
+          let intersectionFactor = 1 - (abs(intersectionX) + abs(intersectionY)) / 20;
+          
+          // Draw text with intersection effect
+          push();
+          translate(x + xOff + rippleX + dragX, y + yOff + rippleY + dragY);
+          scale(1 + intersectionFactor * 0.5);
+          rotate(intersectionFactor * PI / 8);
+          
+          // Draw text border
+          strokeWeight(fontSize / 8);
+          stroke(0, 128);
+          fill(255, 200);
+          text(line[j], 0, 0);
+          
+          // Draw text
+          strokeWeight(0);
+          fill(0, 200);
+          text(line[j], 0, 0);
+          
+          pop();
+        }
+      }
+      pop();
+
+      // Increment visible characters for typing effect
+      if (box.visibleChars < box.text.length) {
+        box.visibleChars += 0.5;
+      }
+    }
+
+    function mousePressed() {
+      if (mouseX > 0 && mouseX < width && mouseY > 0 && mouseY < height) {
+        let clickedBox = textBoxes.find(box => 
+          mouseX > box.x && mouseX < box.x + box.width &&
+          mouseY > box.y && mouseY < box.y + box.height
+        );
+
+        if (clickedBox) {
+          activeBox = clickedBox;
+          if (mouseX > clickedBox.x + clickedBox.width - 10 && mouseY > clickedBox.y + clickedBox.height - 10) {
+            isResizing = true;
+          } else {
+            isDragging = true;
+            dragOffset.x = mouseX - clickedBox.x;
+            dragOffset.y = mouseY - clickedBox.y;
+          }
+        } else {
+          let newBox = createNewBox(mouseX, mouseY);
+          textBoxes.push(newBox);
+          activeBox = newBox;
+        }
+
+        // Apply ripple effect to nearby boxes
+        for (let box of textBoxes) {
+          let boxCenter = createVector(box.x + box.width / 2, box.y + box.height / 2);
+          let clickPos = createVector(mouseX, mouseY);
+          if (p5.Vector.dist(boxCenter, clickPos) < CLICK_RADIUS) {
+            triggerRipple(box);
+          }
+        }
+      }
+    }
+
+    function mouseDragged() {
+      if (isDragging && activeBox) {
+        activeBox.x = mouseX - dragOffset.x;
+        activeBox.y = mouseY - dragOffset.y;
+      } else if (isResizing && activeBox) {
+        activeBox.width = max(50, mouseX - activeBox.x);
+        activeBox.height = max(50, mouseY - activeBox.y);
+      }
+    }
+
+    function mouseReleased() {
+      isDragging = false;
+      isResizing = false;
+    }
+
+    function keyTyped() {
+      if (activeBox) {
+        if (keyCode === ENTER) {
+          activeBox.text += '\n';
+        } else if (keyCode === BACKSPACE) {
+          activeBox.text = activeBox.text.slice(0, -1);
+        } else {
+          activeBox.text += key;
+        }
+        activeBox.visibleChars = min(activeBox.visibleChars, activeBox.text.length);
+        return false;
+      }
+    }
+
+    function keyPressed() {
+      if (activeBox) {
+        if (keyCode === BACKSPACE) {
+          activeBox.text = activeBox.text.slice(0, -1);
+          activeBox.visibleChars = min(activeBox.visibleChars, activeBox.text.length);
+          return false;
+        } else if (keyCode === DELETE) {
+          textBoxes = textBoxes.filter(box => box !== activeBox);
+          activeBox = null;
+          return false;
+        }
+      }
+    }
+
+    function createNewBox(x, y) {
+      return {
+        x: x,
+        y: y,
+        width: 150,
+        height: 100,
+        text: "Type here...",
+        visibleChars: 0,
+        rippleStartTime: millis() / 1000,
+        rippleAmplitude: random(10, 30),
+        rippleDuration: random(0.5, 1.5),
+        rippleAngle: random(TWO_PI)
+      };
+    }
+
+    function triggerRipple(box) {
+      box.rippleStartTime = millis() / 1000;
+      box.rippleAmplitude = random(10, 30);
+      box.rippleDuration = random(0.5, 1.5);
+      box.rippleAngle = random(TWO_PI);
+    }
+  </script>
+</body>
+</html>

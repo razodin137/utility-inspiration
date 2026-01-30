@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Yellow Shift Animation</title>
+  <!-- Load p5.js library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.2/p5.min.js"></script>
+  <style>
+    /* Center the canvas on the page */
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      background-color: #f0f0f0;
+    }
+  </style>
+</head>
+<body>
+  <script>
+    // Declare variables
+    let img;
+    let phase = 0;
+
+    function preload() {
+      // Load a sample image (replace with your chosen image URL)
+      // TIP: Use your own image by replacing the URL below
+      img = loadImage('https://picsum.photos/id/1025/600/400');
+    }
+
+    function setup() {
+      // Create a canvas that matches the image size
+      // TIP: Adjust these values to match your image dimensions
+      createCanvas(600, 400);
+      // Set pixel density to 1 for consistent processing
+      pixelDensity(1);
+    }
+
+    function draw() {
+      // Set the background color (can be removed for transparent background)
+      background(220);
+      
+      // Load pixel data for manipulation
+      img.loadPixels();
+      loadPixels();
+      
+      // Loop through each pixel of the image
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          // Calculate the index of the current pixel in the pixel array
+          let index = (x + y * width) * 4;
+          
+          // Get RGB values of the current pixel
+          let r = img.pixels[index];
+          let g = img.pixels[index + 1];
+          let b = img.pixels[index + 2];
+          
+          // Check if the pixel is greenish
+          // TIP: Adjust these values to fine-tune the green detection
+          if (r < 100 && g > 100 && b < 100) {
+            // Calculate shift based on x position and current phase
+            // TIP: Adjust 0.05 to change wave frequency, and 50 to change amplitude
+            let shift = sin(x * 0.05 + phase) * 50;
+            
+            // Apply shift to x-coordinate
+            // TIP: Change 'x + shift' to 'y + shift' for vertical waves
+            let newX = (x + shift + width) % width;
+            let newIndex = (floor(newX) + y * width) * 4;
+            
+            // Set the pixel color at the new position
+            pixels[newIndex] = r;
+            pixels[newIndex + 1] = g;
+            pixels[newIndex + 2] = b;
+            pixels[newIndex + 3] = 255; // Full opacity
+          } else {
+            // For non-yellow pixels, keep the original color
+            pixels[index] = r;
+            pixels[index + 1] = g;
+            pixels[index + 2] = b;
+            pixels[index + 3] = 255; // Full opacity
+          }
+        }
+      }
+      
+      // Update the canvas with modified pixel data
+      updatePixels();
+      
+      // Update the phase for the next frame
+      // TIP: Adjust this value to change animation speed
+      phase += 0.05;
+    }
+
+    // Tips for creating new effects:
+
+    // 1. Color targeting:
+    // To target different colors, modify the condition in the if statement.
+    // For example, to target red pixels:
+    // if (r > 200 && g < 100 && b < 100) {
+    //   // Apply effect to red pixels
+    // }
+
+    // 2. Different wave patterns:
+    // - Change the wave function from sin to cos or tan for different wave shapes.
+    // - Use noise(x * 0.01, y * 0.01) instead of sin for a more organic, flowing effect.
+    // Example:
+    // let shift = noise(x * 0.01, y * 0.01, phase) * 50;
+
+    // 3. Multi-directional effects:
+    // Combine x and y coordinates in the shift calculation for diagonal waves:
+    // let shift = sin((x + y) * 0.05 + phase) * 50;
+
+    // 4. Color manipulation:
+    // Instead of just moving pixels, you can also change their color:
+    // pixels[newIndex] = (r + g) / 2; // Averaging red and green
+    // pixels[newIndex + 1] = (g + b) / 2; // Averaging green and blue
+    // pixels[newIndex + 2] = (b + r) / 2; // Averaging blue and red
+
+    // 5. Time-based effects:
+    // Use frameCount to create effects that change over time:
+    // let timeShift = sin(frameCount * 0.01) * 100;
+    // // Use timeShift in your pixel calculations
+
+    // 6. Multiple passes:
+    // Apply multiple effects by processing the image more than once per frame.
+    // You can create a separate function for each effect and call them sequentially.
+
+    // Remember, experimenting is key to creating unique effects. 
+    // Try combining different techniques and don't be afraid to play around with the values!
+  </script>
+</body>
+</html>

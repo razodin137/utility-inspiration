@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Node-Based Shader Editor</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg-primary: #1a1a1a;
+            --bg-secondary: #252526;
+            --bg-tertiary: #2d2d2d;
+            --border-color: #3d3d3d;
+            --node-bg: #333333;
+            --node-hover: #444444;
+            --text-primary: #ffffff;
+            --text-secondary: #cccccc;
+            --accent-color: #0078d4;
+            --connection-color: #666666;
+            --error-color: #ff4444;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            overflow: hidden;
+        }
+
+        .editor-container {
+            display: grid;
+            grid-template-columns: 250px 1fr 300px;
+            grid-template-rows: 40px 1fr;
+            height: 100vh;
+            gap: 1px;
+            background: var(--bg-tertiary);
+        }
+
+        .toolbar {
+            grid-column: 1 / -1;
+            background: var(--bg-secondary);
+            padding: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .toolbar button {
+            padding: 0.25rem 0.75rem;
+            background: var(--node-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .toolbar button:hover {
+            background: var(--node-hover);
+        }
+
+        .panel {
+            background: var(--bg-primary);
+            padding: 1rem;
+            overflow-y: auto;
+        }
+
+        .node-list {
+            list-style: none;
+        }
+
+        .node-category {
+            margin-bottom: 1rem;
+        }
+
+        .node-category-title {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+        }
+
+        .node-item {
+            padding: 0.5rem;
+            margin: 0.25rem 0;
+            background: var(--node-bg);
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .node-item:hover {
+            background: var(--node-hover);
+            transform: translateX(4px);
+        }
+
+        .node-item-icon {
+            width: 16px;
+            height: 16px;
+            background: var(--accent-color);
+            border-radius: 2px;
+        }
+
+        .canvas-container {
+            position: relative;
+            background: var(--bg-secondary);
+            display: flex;
+            flex-direction: column;
+        }
+
+        #renderCanvas {
+            width: 100%;
+            height: 40%;
+        }
+
+        #nodeCanvas {
+            width: 100%;
+            height: 60%;
+            background: var(--bg-tertiary);
+            border-top: 1px solid var(--border-color);
+        }
+
+        .minimap {
+            position: absolute;
+            bottom: 1rem;
+            right: 1rem;
+            width: 150px;
+            height: 100px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            opacity: 0.8;
+        }
+
+        .properties-panel {
+            border-left: 1px solid var(--border-color);
+        }
+
+        .property-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .property-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .property-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+        }
+
+        .property-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .property-input {
+            flex: 1;
+            padding: 0.5rem;
+            background: var(--node-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: 4px;
+        }
+
+        .property-input[type="range"] {
+            height: 4px;
+            -webkit-appearance: none;
+            background: var(--border-color);
+        }
+
+        .property-input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 12px;
+            height: 12px;
+            background: var(--accent-color);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .node {
+            position: absolute;
+            background: var(--node-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            min-width: 180px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .node.selected {
+            border-color: var(--accent-color);
+        }
+
+        .node-header {
+            padding: 0.75rem;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            border-radius: 6px 6px 0 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .node-title {
+            font-weight: 500;
+        }
+
+        .node-content {
+            padding: 0.75rem;
+        }
+
+        .connection-point {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--connection-color);
+            position: absolute;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .connection-point:hover {
+            transform: scale(1.2);
+            background: var(--accent-color);
+        }
+
+        .connection-point.input {
+            left: -6px;
+        }
+
+        .connection-point.output {
+            right: -6px;
+        }
+
+        .connection-label {
+            position: absolute;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .connection-label.input {
+            left: 12px;
+        }
+
+        .connection-label.output {
+            right: 12px;
+        }
+
+        .context-menu {
+            position: fixed;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 0.5rem 0;
+            min-width: 150px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+        }
+
+        .context-menu-item {
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .context-menu-item:hover {
+            background: var(--node-hover);
+        }
+
+        .error-message {
+            position: fixed;
+            bottom: 1rem;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--error-color);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <div class="editor-container">
+        <div class="toolbar">
+            <button id="newProject">New Project</button>
+            <button id="saveProject">Save Project</button>
+            <button id="loadProject">Load Project</button>
+            <button id="exportShader">Export Shader</button>
+        </div>
+        <div class="panel">
+            <div class="node-category">
+                <h3 class="node-category-title">Input</h3>
+                <ul class="node-list">
+                    <li class="node-item" data-node-type="texture">
+                        <div class="node-item-icon"></div>
+                        Texture Input
+                    </li>
+                    <li class="node-item" data-node-type="color">
+                        <div class="node-item-icon"></div>
+                        Color Input
+                    </li>
+                </ul>
+            </div>
+            <div class="node-category">
+                <h3 class="node-category-title">Processing</h3>
+                <ul class="node-list">
+                    <li class="node-item" data-node-type="colorAdjust">
+                        <div class="node-item-icon"></div>
+                        Color Adjust
+                    </li>
+                    <li class="node-item" data-node-type="noise">
+                        <div class="node-item-icon"></div>
+                        Noise Generator
+                    </li>
+                    <li class="node-item" data-node-type="blur">
+                        <div class="node-item-icon"></div>
+                        Gaussian Blur
+                    </li>
+                    <li class="node-item" data-node-type="blend">
+                        <div class="node-item-icon"></div>
+                        Blend
+                    </li>
+                </ul>
+            </div>
+            <div class="node-category">
+                <h3 class="node-category-title">Output</h3>
+                <ul class="node-list">
+                    <li class="node-item" data-node-type="output">
+                        <div class="node-item-icon"></div>
+                        Output
+                    </li>
+                </ul>
+            </div>
+        </div>
+        <div class="canvas-container">
+            <canvas id="renderCanvas"></canvas>
+            <canvas id="nodeCanvas"></canvas>
+            <div class="minimap">
+                <canvas id="minimapCanvas"></canvas>
+            </div>
+        </div>
+        <div class="panel properties-panel">
+            <div id="propertyContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        class ShaderGraph {
+            constructor() {
+                this.nodes = new Map();
+                this.connections = new Set();
+                this.history = [];
+                this.historyIndex = -1;
+                this.clipboard = null;
+                
+                this.initializeRenderer();
+                this.initializeUI();
+                this.setupEventListeners();
+                
+                // Start animation loop
+                this.animate();
+            }
+
+            initializeRenderer() {
+                this.renderCanvas = document.getElementById('renderCanvas');
+                this.renderer = new THREE.WebGLRenderer({
+                    canvas: this.renderCanvas,
+                    antialias: true,
+                    preserveDrawingBuffer: true
+                });
+
+                this.scene = new THREE.Scene();
+                this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
+                this.camera.position.z = 1;
+
+                // Initialize default shader
+                this.initializeDefaultShader();
+            }
+
+            initializeDefaultShader() {
+                const vertexShader = `
+                    varying vec2 vUv;
+                    void main() {
+                        vUv = uv;
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    }
+                `;
+
+    const fragmentShader = `
+        uniform sampler2D tDiffuse;
+        uniform vec3 colorAdjust;
+        uniform float noiseScale;
+        uniform float noiseSpeed;
+        uniform float blurStrength;
+        uniform float time;
+        varying vec2 vUv;
+
+        // Improved noise function
+        vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+        vec2 mod289(vec2 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+        vec3 permute(vec3 x) { return mod289(((x*34.0)+1.0)*x); }
+
+        float snoise(vec2 v) {
+            const vec4 C = vec4(0.211324865405187,
+                              0.366025403784439,
+                             -0.577350269189626,
+                              0.024390243902439);
+            vec2 i  = floor(v + dot(v, C.yy));
+            vec2 x0 = v -   i + dot(i, C.xx);
+            vec2 i1;
+            i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+            vec4 x12 = x0.xyxy + C.xxzz;
+            x12.xy -= i1;
+            i = mod289(i);
+            vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
+            vec3 m = max(0.5 - vec3(dot(x0,x0), dot(x12.xy,x12.xy), dot(x12.zw,x12.zw)), 0.0);
+            m = m*m;
+            m = m*m;
+            vec3 x = 2.0 * fract(p * C.www) - 1.0;
+            vec3 h = abs(x) - 0.5;
+            vec3 ox = floor(x + 0.5);
+            vec3 a0 = x - ox;
+            m *= 1.79284291400159 - 0.85373472095314 * (a0*a0 + h*h);
+            vec3 g;
+            g.x = a0.x * x0.x + h.x * x0.y;
+            g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+            return 130.0 * dot(m, g);
+        }
+
+        // Gaussian blur function
+        vec4 blur(sampler2D texture, vec2 uv, float strength) {
+            vec4 color = vec4(0.0);
+            vec2 off1 = vec2(1.411764705882353) * strength;
+            vec2 off2 = vec2(3.2941176470588234) * strength;
+            vec2 off3 = vec2(5.176470588235294) * strength;
+            
+            color += texture2D(texture, uv) * 0.1964825501511404;
+            color += texture2D(texture, uv + (off1 / vec2(textureSize(texture, 0)))) * 0.2969069646728344;
+            color += texture2D(texture, uv - (off1 / vec2(textureSize(texture, 0)))) * 0.2969069646728344;
+            color += texture2D(texture, uv + (off2 / vec2(textureSize(texture, 0)))) * 0.09447039785044732;
+            color += texture2D(texture, uv - (off2 / vec2(textureSize(texture, 0)))) * 0.09447039785044732;
+            color += texture2D(texture, uv + (off3 / vec2(textureSize(texture, 0)))) * 0.010381362401148057;
+            color += texture2D(texture, uv - (off3 / vec2(textureSize(texture, 0)))) * 0.010381362401148057;
+            
+            return color;
+        }
+
+        void main() {
+            vec2 uv = vUv;
+            
+            // Apply noise displacement
+            float noise = snoise(uv * noiseScale + time * noiseSpeed);
+            uv += noise * 0.02;
+            
+            // Sample texture with optional blur
+            vec4 texColor = blurStrength > 0.0 ? blur(tDiffuse, uv, blurStrength) : texture2D(tDiffuse, uv);
+            
+            // Apply color adjustment
+            vec3 finalColor = texColor.rgb + colorAdjust;
+            
+            // Output final color
+            gl_FragColor = vec4(finalColor, texColor.a);
+        }
+    `;
+
+    class Node {
+        constructor(type, x, y) {
+            this.id = Date.now().toString(36) + Math.random().toString(36).substr(2);
+            this.type = type;
+            this.x = x;
+            this.y = y;
+            this.inputs = [];
+            this.outputs = [];
+            this.properties = this.getDefaultProperties();
+            this.setupConnections();
+        }
+
+        getDefaultProperties() {
+            switch(this.type) {
+                case 'texture':
+                    return {
+                        source: null,
+                        wrap: 'repeat',
+                        filter: 'linear'
+                    };
+                case 'colorAdjust':
+                    return {
+                        red: { value: 0, min: -1, max: 1, step: 0.01 },
+                        green: { value: 0, min: -1, max: 1, step: 0.01 },
+                        blue: { value: 0, min: -1, max: 1, step: 0.01 },
+                        gamma: { value: 1, min: 0.1, max: 2, step: 0.01 }
+                    };
+                case 'noise':
+                    return {
+                        scale: { value: 1, min: 0.1, max: 10, step: 0.1 },
+                        speed: { value: 0.5, min: 0, max: 2, step: 0.1 },
+                        amount: { value: 0.5, min: 0, max: 1, step: 0.01 }
+                    };
+                case 'blur':
+                    return {
+                        radius: { value: 0, min: 0, max: 10, step: 0.1 },
+                        quality: { value: 1, min: 1, max: 3, step: 1 }
+                    };
+                case 'blend':
+                    return {
+                        mode: 'normal',
+                        opacity: { value: 1, min: 0, max: 1, step: 0.01 }
+                    };
+                default:
+                    return {};
+            }
+        }
+
+        setupConnections() {
+            switch(this.type) {
+                case 'texture':
+                    this.outputs.push({ name: 'texture', type: 'texture' });
+                    break;
+                case 'colorAdjust':
+                    this.inputs.push({ name: 'input', type: 'texture' });
+                    this.outputs.push({ name: 'output', type: 'texture' });
+                    break;
+                case 'noise':
+                    this.outputs.push({ name: 'noise', type: 'texture' });
+                    break;
+                case 'blur':
+                    this.inputs.push({ name: 'input', type: 'texture' });
+                    this.outputs.push({ name: 'output', type: 'texture' });
+                    break;
+                case 'blend':
+                    this.inputs.push({ name: 'base', type: 'texture' });
+                    this.inputs.push({ name: 'blend', type: 'texture' });
+                    this.outputs.push({ name: 'output', type: 'texture' });
+                    break;
+                case 'output':
+                    this.inputs.push({ name: 'input', type: 'texture' });
+                    break;
+            }
+        }
+
+        getInputPosition(index) {
+            const totalHeight = (this.inputs.length - 1) * 20;
+            const y = this.y + 40 + (index * 20) - (totalHeight / 2);
+            return { x: this.x, y };
+        }
+
+        getOutputPosition(index) {
+            const totalHeight = (this.outputs.length - 1) * 20;
+            const y = this.y + 40 + (index * 20) - (totalHeight / 2);
+            return { x: this.x + 180, y };
+        }
+    }
+
+    // Continue with the ShaderGraph class implementation
+    class ShaderGraph {
+        // Previous methods remain the same...
+
+        handleNodeDrag(e) {
+            if (!this.selectedNode) return;
+            
+            const rect = this.nodeCanvas.getBoundingClientRect();
+            const x = (e.clientX - rect.left) - this.dragOffset.x;
+            const y = (e.clientY - rect.top) - this.dragOffset.y;
+            
+            // Update node position
+            this.selectedNode.x = x;
+            this.selectedNode.y = y;
+            
+            // Update connections
+            this.updateConnections();
+            
+            // Request redraw
+            this.draw();
+        }
+
+        updateConnections() {
+            this.connections.forEach(conn => {
+                const outputNode = this.nodes.get(conn.from.nodeId);
+                const inputNode = this.nodes.get(conn.to.nodeId);
+                
+                const outputPos = outputNode.getOutputPosition(conn.from.index);
+                const inputPos = inputNode.getInputPosition(conn.to.index);
+                
+                conn.points = this.calculateBezierPoints(outputPos, inputPos);
+            });
+        }
+
+        calculateBezierPoints(start, end) {
+            const dx = end.x - start.x;
+            const dy = end.y - start.y;
+            
+            return {
+                start,
+                cp1: { x: start.x + dx * 0.5, y: start.y },
+                cp2: { x: end.x - dx * 0.5, y: end.y },
+                end
+            };
+        }
+
+        draw() {
+            const ctx = this.nodeCanvas.getContext('2d');
+            ctx.clearRect(0, 0, this.nodeCanvas.width, this.nodeCanvas.height);
+            
+            // Draw connections
+            this.drawConnections(ctx);
+            
+            // Draw nodes
+            this.nodes.forEach(node => this.drawNode(ctx, node));
+            
+            // Draw selection box if active
+            if (this.selectionStart && this.selectionEnd) {
+                this.drawSelectionBox(ctx);
+            }
+        }
+
+        drawConnections(ctx) {
+            ctx.strokeStyle = '#666';
+            ctx.lineWidth = 2;
+            
+            this.connections.forEach(conn => {
+                const { start, cp1, cp2, end } = conn.points;
+                
+                ctx.beginPath();
+                ctx.moveTo(start.x, start.y);
+                ctx.bezierCurveTo(cp1.x, cp1.y, cp2.x, cp2.y, end.x, end.y);
+                ctx.stroke();
+            });
+        }
+
+        drawNode(ctx, node) {
+            // Draw node background
+            ctx.fillStyle = node === this.selectedNode ? '#444' : '#333';
+            ctx.strokeStyle = node === this.selectedNode ? '#0078d4' : '#444';
+            ctx.lineWidth = 1;
+            
+            const width = 180;
+            const height = Math.max(80, 40 + Math.max(node.inputs.length, node.outputs.length) * 20);
+            
+            // Draw node body with rounded corners
+            ctx.beginPath();
+            ctx.roundRect(node.x, node.y, width, height, 6);
+            ctx.fill();
+            ctx.stroke();
+            
+            // Draw node header
+            ctx.fillStyle = '#252526';
+            ctx.beginPath();
+            ctx.roundRect(node.x, node.y, width, 30, [6, 6, 0, 0]);
+            ctx.fill();
+            
+            // Draw node title
+            ctx.fillStyle = '#fff';
+            ctx.font = '12px sans-serif';
+            ctx.fillText(node.type, node.x + 10, node.y + 20);
+            
+            // Draw connection points
+            this.drawConnectionPoints(ctx, node);
+        }
+
+        drawConnectionPoints(ctx, node) {
+            // Draw input points
+            node.inputs.forEach((input, i) => {
+                const pos = node.getInputPosition(i);
+                
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, 6, 0, Math.PI * 2);
+                ctx.fillStyle = '#666';
+                ctx.fill();
+                
+                ctx.fillStyle = '#ccc';
+                ctx.font = '11px sans-serif';
+                ctx.fillText(input.name, pos.x + 12, pos.y + 4);
+            });
+            
+            // Draw output points
+            node.outputs.forEach((output, i) => {
+                const pos = node.getOutputPosition(i);
+                
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, 6, 0, Math.PI * 2);
+                ctx.fillStyle = '#666';
+                ctx.fill();
+                
+                ctx.fillStyle = '#ccc';
+                ctx.font = '11px sans-serif';
+                const textWidth = ctx.measureText(output.name).width;
+                ctx.fillText(output.name, pos.x - textWidth - 12, pos.y + 4);
+            });
+        }
+
+        drawSelectionBox(ctx) {
+            const x = Math.min(this.selectionStart.x, this.selectionEnd.x);
+            const y = Math.min(this.selectionStart.y, this.selectionEnd.y);
+            const width = Math.abs(this.selectionEnd.x - this.selectionStart.x);
+            const height = Math.abs(this.selectionEnd.y - this.selectionStart.y);
+            
+            ctx.strokeStyle = '#0078d4';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([5, 5]);
+            ctx.strokeRect(x, y, width, height);
+            ctx.setLineDash([]);
+        }
+
+        // Add undo/redo support
+        addToHistory() {
+            const state = {
+                nodes: Array.from(this.nodes.entries()),
+                connections: Array.from(this.connections),
+                selectedNode: this.selectedNode?.id
+            };
+            
+            // Remove future states if we're in the middle of the history
+            this.history = this.history.slice(0, this.historyIndex + 1);
+            this.history.push(JSON.stringify(state));
+            this.historyIndex++;
+            
+            // Limit history size
+            if (this.history.length > 50) {
+                this.history.shift();
+                this.historyIndex--;
+            }
+        }
+
+        undo() {
+            if (this.historyIndex > 0) {
+                this.historyIndex--;
+                this.loadState(JSONundo() {
+            if (this.historyIndex > 0) {
+                this.historyIndex--;
+                this.loadState(JSON.parse(this.history[this.historyIndex]));
+            }
+        }
+
+        redo() {
+            if (this.historyIndex < this.history.length - 1) {
+                this.historyIndex++;
+                this.loadState(JSON.parse(this.history[this.historyIndex]));
+            }
+        }
+
+        loadState(state) {
+            // Clear current state
+            this.nodes.clear();
+            this.connections.clear();
+            
+            // Restore nodes
+            state.nodes.forEach(([id, nodeData]) => {
+                const node = new Node(nodeData.type, nodeData.x, nodeData.y);
+                node.id = id;
+                node.properties = nodeData.properties;
+                this.nodes.set(id, node);
+            });
+            
+            // Restore connections
+            state.connections.forEach(conn => {
+                this.connections.add(conn);
+            });
+            
+            // Restore selected node
+            this.selectedNode = state.selectedNode ? this.nodes.get(state.selectedNode) : null;
+            
+            // Update the shader
+            this.updateShader();
+            // Redraw the canvas
+            this.draw();
+        }
+
+        // Add export functionality
+        exportShader() {
+            const graph = this.compileShaderGraph();
+            const shader = this.generateGLSL(graph);
+            
+            // Create download link
+            const blob = new Blob([shader], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'shader.glsl';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        compileShaderGraph() {
+            const outputNode = Array.from(this.nodes.values()).find(node => node.type === 'output');
+            if (!outputNode) return null;
+            
+            return this.traverseGraph(outputNode);
+        }
+
+        traverseGraph(node, visited = new Set()) {
+            if (visited.has(node.id)) return null;
+            visited.add(node.id);
+            
+            const nodeData = {
+                type: node.type,
+                properties: node.properties,
+                inputs: {}
+            };
+            
+            // Get connected inputs
+            node.inputs.forEach((input, index) => {
+                const connection = Array.from(this.connections).find(
+                    conn => conn.to.nodeId === node.id && conn.to.index === index
+                );
+                
+                if (connection) {
+                    const inputNode = this.nodes.get(connection.from.nodeId);
+                    nodeData.inputs[input.name] = this.traverseGraph(inputNode, visited);
+                }
+            });
+            
+            return nodeData;
+        }
+
+        generateGLSL(graph) {
+            if (!graph) return '';
+            
+            let uniforms = '';
+            let functions = '';
+            let mainCode = '';
+            
+            // Generate code based on node type
+            switch(graph.type) {
+                case 'colorAdjust':
+                    uniforms += `
+                        uniform vec3 colorAdjust;
+                        uniform float gamma;
+                    `;
+                    mainCode += `
+                        // Color adjustment
+                        color.rgb += colorAdjust;
+                        color.rgb = pow(color.rgb, vec3(gamma));
+                    `;
+                    break;
+                
+                case 'noise':
+                    uniforms += `
+                        uniform float noiseScale;
+                        uniform float noiseSpeed;
+                        uniform float noiseAmount;
+                    `;
+                    functions += this.noiseFunction;
+                    mainCode += `
+                        // Apply noise
+                        float noise = snoise(uv * noiseScale + time * noiseSpeed) * noiseAmount;
+                        color.rgb += vec3(noise);
+                    `;
+                    break;
+                
+                case 'blur':
+                    uniforms += `
+                        uniform float blurRadius;
+                        uniform int blurQuality;
+                    `;
+                    functions += this.blurFunction;
+                    mainCode += `
+                        // Apply blur
+                        color = blur(tDiffuse, uv, blurRadius, blurQuality);
+                    `;
+                    break;
+                
+                case 'blend':
+                    uniforms += `
+                        uniform float blendOpacity;
+                        uniform sampler2D blendTexture;
+                    `;
+                    mainCode += `
+                        // Apply blend
+                        vec4 blendColor = texture2D(blendTexture, uv);
+                        color = mix(color, blendColor, blendOpacity);
+                    `;
+                    break;
+            }
+            
+            // Generate final shader
+            return `
+                ${uniforms}
+                
+                varying vec2 vUv;
+                uniform float time;
+                
+                ${functions}
+                
+                void main() {
+                    vec2 uv = vUv;
+                    vec4 color = vec4(0.0);
+                    
+                    ${mainCode}
+                    
+                    gl_FragColor = color;
+                }
+            `;
+        }
+
+        // Property panel methods
+        updatePropertyPanel(node) {
+            const container = document.getElementById('propertyContainer');
+            container.innerHTML = '';
+            
+            if (!node) return;
+            
+            const header = document.createElement('div');
+            header.className = 'property-header';
+            header.innerHTML = `
+                <h3>${node.type} Properties</h3>
+                <button class="property-delete">Delete Node</button>
+            `;
+            container.appendChild(header);
+            
+            Object.entries(node.properties).forEach(([key, prop]) => {
+                const group = document.createElement('div');
+                group.className = 'property-group';
+                
+                if (typeof prop === 'object' && prop !== null) {
+                    if ('value' in prop) {
+                        // Numeric property with slider
+                        group.innerHTML = `
+                            <label class="property-label">${key}</label>
+                            <div class="property-row">
+                                <input type="range" 
+                                    class="property-input" 
+                                    min="${prop.min}" 
+                                    max="${prop.max}" 
+                                    step="${prop.step}" 
+                                    value="${prop.value}"
+                                    data-property="${key}">
+                                <span>${prop.value.toFixed(2)}</span>
+                            </div>
+                        `;
+                        
+                        const slider = group.querySelector('input');
+                        const display = group.querySelector('span');
+                        
+                        slider.addEventListener('input', (e) => {
+                            prop.value = parseFloat(e.target.value);
+                            display.textContent = prop.value.toFixed(2);
+                            this.updateShader();
+                        });
+                    }
+                } else if (typeof prop === 'string') {
+                    // Enum/string property
+                    group.innerHTML = `
+                        <label class="property-label">${key}</label>
+                        <select class="property-input" data-property="${key}">
+                            ${this.getOptionsForProperty(key).map(opt => 
+                                `<option value="${opt}" ${opt === prop ? 'selected' : ''}>${opt}</option>`
+                            ).join('')}
+                        </select>
+                    `;
+                    
+                    group.querySelector('select').addEventListener('change', (e) => {
+                        node.properties[key] = e.target.value;
+                        this.updateShader();
+                    });
+                }
+                
+                container.appendChild(group);
+            });
+        }
+
+        getOptionsForProperty(propertyName) {
+            const options = {
+                'wrap': ['repeat', 'clamp', 'mirror'],
+                'filter': ['linear', 'nearest'],
+                'mode': ['normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten']
+            };
+            
+            return options[propertyName] || [];
+        }
+
+        // Initialize the editor
+        constructor() {
+            super();
+            this.setupDefaultNodes();
+            this.draw();
+            
+            // Add keyboard shortcuts
+            document.addEventListener('keydown', (e) => {
+                if (e.ctrlKey || e.metaKey) {
+                    switch(e.key.toLowerCase()) {
+                        case 'z':
+                            if (e.shiftKey) this.redo();
+                            else this.undo();
+                            break;
+                        case 'c':
+                            if (this.selectedNode) this.copyNode();
+                            break;
+                        case 'v':
+                            if (this.clipboard) this.pasteNode();
+                            break;
+                        case 's':
+                            e.preventDefault();
+                            this.saveProject();
+                            break;
+                    }
+                } else if (e.key === 'Delete' && this.selectedNode) {
+                    this.deleteNode(this.selectedNode);
+                }
+            });
+        }
+
+        setupDefaultNodes() {
+            // Create default nodes
+            const inputNode = this.createNode('texture', 100, 100);
+            const outputNode = this.createNode('output', 500, 100);
+            
+            // Connect them
+            this.createConnection(inputNode, 0, outputNode, 0);
+            
+            // Add to history
+            this.addToHistory();
+        }
+    }
+
+    // Initialize the editor
+    const editor = new ShaderGraph();
+</script>
+</body>
+</html>

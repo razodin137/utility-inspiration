@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #000;
+        }
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        #startButton {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 15px 30px;
+            font-size: 18px;
+            cursor: pointer;
+            background: #2a9d8f;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            z-index: 100;
+        }
+        #startButton:hover {
+            background: #264653;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="glCanvas"></canvas>
+    <button id="startButton">Start Audio</button>
+    <script>
+        const vertexShaderSource = `
+            attribute vec4 aVertexPosition;
+            void main() {
+                gl_Position = aVertexPosition;
+            }
+        `;
+
+        const fragmentShaderSource = `
+            precision highp float;
+            
+            uniform vec2 uResolution;
+            uniform float uTime;
+            uniform float uAudioLevel;
+            uniform float uBassLevel;
+            uniform sampler2D uNoiseTex;
+            
+            float smootherstep(float edge0, float edge1, float x) {
+                x = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
+                return x * x * x * (x * (x * 6.0 - 15.0) + 10.0);
+            }
+            
+            void main() {
+                vec2 uv = gl_FragCoord.xy/uResolution;
+                float time = uTime * (0.2 + uBassLevel * 0.3);  // Bass affects time flow
+                
+                // Enhanced pixelation with bass reactivity
+                float pixelSize = mix(6.0, 18.0, uBassLevel * 1.5);
+                vec2 uv_pixel = floor(uv * (uResolution/pixelSize)) / (uResolution/pixelSize);
+                
+                // More vibrant colors with bass influence
+                vec4 col1 = vec4(0.510 + uBassLevel * 0.2, 0.776, 0.486, 0.9);
+                vec4 col2 = vec4(0.200, 0.604 + uBassLevel * 0.3, 0.318, 0.9);
+                vec4 col3 = vec4(0.145, 0.490, 0.278 + uBassLevel * 0.4, 0.9);
+                vec4 col4 = vec4(0.059 + uBassLevel * 0.2, 0.255, 0.251, 0.9);
+                
+                // Enhanced displacement with bass
+                float displaceAmt = mix(0.05, 0.15, uBassLevel * 1.5);
+                vec3 displace = texture2D(uNoiseTex, vec2(uv_pixel.x, (uv_pixel.y + time) * 0.05)).xyz;
+                displace *= displaceAmt;
+                
+                vec2 uv_tmp = uv_pixel;
+                uv_tmp.y *= 0.2;
+                uv_tmp.y += time;
+                vec4 color = texture2D(uNoiseTex, uv_tmp + displace.xy);
+                
+                // Bass-reactive color matching
+                float noiseSteps = mix(8.0, 16.0, uBassLevel * 1.2);
+                vec4 noise = floor(color * noiseSteps) / (noiseSteps * 0.5);
+                vec4 dark = mix(col1, col2, smootherstep(0.0, 1.0, uv.y));
+                vec4 bright = mix(col3, col4, smootherstep(0.0, 1.0, uv.y));
+                color = mix(dark, bright, noise);
+                
+                // Enhanced gradients with bass
+                float inv_uv = 1.0 - uv_pixel.y;
+                color.xyz -= 0.35 * pow(uv_pixel.y, 4.0) * (1.0 - uBassLevel * 0.5);
+                color.a -= 0.15 * pow(uv_pixel.y, 4.0);
+                color += pow(inv_uv, 4.0) * (0.8 + uBassLevel * 0.4);
+                
+                // Enhanced glow with bass
+                float glow = (uAudioLevel * 0.3) + (uBassLevel * 0.5);
+                color.xyz += glow;
+                
+                // Pulsing transparency with bass
+                color.a *= 0.85 + sin(uTime * 2.0) * uBassLevel * 0.1;
+                
+                gl_FragColor = color;
+            }
+        `;
+
+        let audioContext;
+        let analyser;
+        let audioLevel = 0;
+        let bassLevel = 0;
+
+        async function setupAudio() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                audioContext = new AudioContext();
+                analyser = audioContext.createAnalyser();
+                const source = audioContext.createMediaStreamSource(stream);
+                
+                // Create a low-pass filter for bass
+                const bassFilter = audioContext.createBiquadFilter();
+                bassFilter.type = 'lowpass';
+                bassFilter.frequency.value = 150; // Focus on frequencies below 150Hz
+                bassFilter.Q.value = 1.0;
+                
+                // Create separate analyzer for bass
+                const bassAnalyser = audioContext.createAnalyser();
+                bassAnalyser.fftSize = 512;
+                
+                // Connect the audio chain
+                source.connect(analyser);
+                source.connect(bassFilter);
+                bassFilter.connect(bassAnalyser);
+                
+                analyser.fftSize = 256;
+                analyser.smoothingTimeConstant = 0.7; // Smoother transitions
+                bassAnalyser.smoothingTimeConstant = 0.8; // Even smoother for bass
+                
+                document.getElementById('startButton').style.display = 'none';
+            } catch (err) {
+                console.error('Error accessing microphone:', err);
+            }
+        }
+
+        function getAudioLevels() {
+            if (!analyser) return { audio: 0, bass: 0 };
+            
+            const dataArray = new Uint8Array(analyser.frequencyBinCount);
+            analyser.getByteFrequencyData(dataArray);
+            
+            // Get overall audio level
+            const average = dataArray.reduce((a, b) => a + b) / dataArray.length;
+            
+            // Enhanced bass detection (focus on first 10% of frequency bins)
+            const bassRange = Math.floor(dataArray.length * 0.1);
+            const bassSum = dataArray.slice(0, bassRange).reduce((a, b) => a + b, 0);
+            const bassAverage = (bassSum / bassRange) * 1.5; // Amplify bass by 50%
+            
+            return {
+                audio: average / 255,
+                bass: Math.min(bassAverage / 255, 1.0)
+            };
+        }
+
+        // Rest of the code remains the same until the render function
+
+        function main() {
+            const canvas = document.querySelector('#glCanvas');
+            const gl = canvas.getContext('webgl', { alpha: true });
+            
+            if (!gl) {
+                console.error('WebGL not supported');
+                return;
+            }
+            
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+            
+            const vertexShader = createShader(gl, gl.VERTEX_SHADER, vertexShaderSource);
+            const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, fragmentShaderSource);
+            const program = createProgram(gl, vertexShader, fragmentShader);
+            
+            const positions = new Float32Array([
+                -1.0, -1.0,
+                1.0, -1.0,
+                -1.0, 1.0,
+                1.0, 1.0,
+            ]);
+            
+            const positionBuffer = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+            gl.bufferData(gl.ARRAY_BUFFER, positions, gl.STATIC_DRAW);
+            
+            const positionAttributeLocation = gl.getAttribLocation(program, 'aVertexPosition');
+            const resolutionLocation = gl.getUniformLocation(program, 'uResolution');
+            const timeLocation = gl.getUniformLocation(program, 'uTime');
+            const audioLevelLocation = gl.getUniformLocation(program, 'uAudioLevel');
+            const bassLevelLocation = gl.getUniformLocation(program, 'uBassLevel');
+            
+            const noiseTexture = createNoiseTexture(gl);
+            
+            function render(time) {
+                resizeCanvas(canvas);
+                gl.viewport(0, 0, canvas.width, canvas.height);
+                
+                gl.clearColor(0.0, 0.0, 0.0, 0.0);
+                gl.clear(gl.COLOR_BUFFER_BIT);
+                
+                gl.useProgram(program);
+                
+                // Update audio levels with smooth transition
+                const levels = getAudioLevels();
+                audioLevel += (levels.audio - audioLevel) * 0.1;
+                bassLevel += (levels.bass - bassLevel) * 0.15; // Slightly faster response for bass
+                
+                // Set uniforms
+                gl.uniform2f(resolutionLocation, canvas.width, canvas.height);
+                gl.uniform1f(timeLocation, time * 0.001);
+                gl.uniform1f(audioLevelLocation, audioLevel);
+                gl.uniform1f(bassLevelLocation, bassLevel);
+                
+                gl.enableVertexAttribArray(positionAttributeLocation);
+                gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+                gl.vertexAttribPointer(positionAttributeLocation, 2, gl.FLOAT, false, 0, 0);
+                
+                gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+                
+                requestAnimationFrame(render);
+            }
+            
+            requestAnimationFrame(render);
+        }
+
+        // Helper functions remain the same
+        function createShader(gl, type, source) {
+            const shader = gl.createShader(type);
+            gl.shaderSource(shader, source);
+            gl.compileShader(shader);
+            
+            if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+                console.error('Shader compile error:', gl.getShaderInfoLog(shader));
+                gl.deleteShader(shader);
+                return null;
+            }
+            return shader;
+        }
+
+        function createProgram(gl, vertexShader, fragmentShader) {
+            const program = gl.createProgram();
+            gl.attachShader(program, vertexShader);
+            gl.attachShader(program, fragmentShader);
+            gl.linkProgram(program);
+            
+            if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+                console.error('Program link error:', gl.getProgramInfoLog(program));
+                return null;
+            }
+            return program;
+        }
+
+        function createNoiseTexture(gl) {
+            const size = 256;
+            const data = new Uint8Array(size * size * 4);
+            
+            for (let i = 0; i < size * size * 4; i += 4) {
+                const value = Math.random() * 255;
+                data[i] = value;
+                data[i + 1] = value;
+                data[i + 2] = value;
+                data[i + 3] = 255;
+            }
+            
+            const texture = gl.createTexture();
+            gl.bindTexture(gl.TEXTURE_2D, texture);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+            
+            return texture;
+        }
+
+        function resizeCanvas(canvas) {
+            const displayWidth = canvas.clientWidth;
+            const displayHeight = canvas.clientHeight;
+            
+            if (canvas.width !== displayWidth || canvas.height !== displayHeight) {
+                canvas.width = displayWidth;
+                canvas.height = displayHeight;
+            }
+        }
+
+        document.getElementById('startButton').addEventListener('click', async () => {
+            await setupAudio();
+            main();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Jumping Image with Typewriter Text</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.2/p5.min.js"></script>
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      background-color: #f0f0f0;
+    }
+    #textInput {
+      margin-top: 20px;
+      padding: 5px;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvasContainer"></div>
+  <input type="text" id="textInput" placeholder="Type here...">
+  <script>
+    let img;
+    let time = 0;
+    let typewriterText = "";
+    let typewriterIndex = 0;
+
+    function preload() {
+      img = loadImage('https://picsum.photos/600/400');
+    }
+
+    function setup() {
+      let canvas = createCanvas(600, 400);
+      canvas.parent('canvasContainer');
+      pixelDensity(1);
+      textAlign(CENTER, CENTER);
+      textSize(24);
+      fill(255);
+      stroke(0);
+      strokeWeight(3);
+      
+      // Add event listener to the text input
+      document.getElementById('textInput').addEventListener('input', updateTypewriterText);
+    }
+
+    function draw() {
+      background(220);
+      
+      img.loadPixels();
+      loadPixels();
+      
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          let index = (x + y * width) * 4;
+          
+          let r = img.pixels[index];
+          let g = img.pixels[index + 1];
+          let b = img.pixels[index + 2];
+          
+          let displacement = sin(x * 0.1 + time) * 20 * (1 - y / height);
+          
+          let newY = (y + displacement + height) % height;
+          let newIndex = (x + floor(newY) * width) * 4;
+          
+          pixels[newIndex] = r;
+          pixels[newIndex + 1] = g;
+          pixels[newIndex + 2] = b;
+          pixels[newIndex + 3] = 255;
+        }
+      }
+      
+      updatePixels();
+      
+      // Draw typewriter text
+      let displayText = typewriterText.substring(0, typewriterIndex);
+      text(displayText, width / 2, height / 2);
+      
+      // Increment typewriter index
+      if (frameCount % 3 == 0 && typewriterIndex < typewriterText.length) {
+        typewriterIndex++;
+      }
+      
+      time += 0.1;
+    }
+
+    function updateTypewriterText() {
+      typewriterText = this.value;
+      typewriterIndex = 0;
+    }
+  </script>
+</body>
+</html>

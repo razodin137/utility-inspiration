@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Waves</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --accent-color: #e74c3c;
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: var(--primary-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .canvas-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="canvas-container">
+        <canvas id="waveCanvas"></canvas>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('waveCanvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let mouseX = 0;
+        let mouseY = 0;
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+
+        class Wave {
+            constructor(amplitude, period, phase, color) {
+                this.amplitude = amplitude;
+                this.period = period;
+                this.phase = phase;
+                this.color = color;
+            }
+
+            draw(time) {
+                ctx.beginPath();
+                ctx.strokeStyle = this.color;
+                ctx.lineWidth = 2;
+
+                for (let x = 0; x < width; x += 5) {
+                    const distanceFromMouse = Math.abs(x - mouseX) / width;
+                    const amplitudeModifier = 1 + Math.max(0, (1 - distanceFromMouse) * 2);
+                    
+                    const y = height / 2 + 
+                        Math.sin((x * this.period + time + this.phase) / 100) * 
+                        this.amplitude * amplitudeModifier;
+
+                    if (x === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+                ctx.stroke();
+            }
+        }
+
+        const waves = [
+            new Wave(50, 1, 0, '#3498db55'),
+            new Wave(40, 1.5, 2, '#e74c3c55'),
+            new Wave(30, 2, 4, '#2ecc7155')
+        ];
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+        });
+
+        function animate(time) {
+            ctx.clearRect(0, 0, width, height);
+            
+            waves.forEach(wave => {
+                wave.draw(time);
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        animate(0);
+    </script>
+</body>
+</html> 

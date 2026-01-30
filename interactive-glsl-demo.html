@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Interactive GLSL Operator Demo</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #1a1a1a;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        canvas {
+            margin: 20px;
+            border: 2px solid #333;
+        }
+        .code-panel {
+            background: #2a2a2a;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px;
+            width: 80%;
+            max-width: 800px;
+        }
+        pre {
+            background: #333;
+            padding: 15px;
+            border-radius: 4px;
+            overflow-x: auto;
+            color: #66ff66;
+        }
+        .info {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.7);
+            padding: 10px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="info">Mouse Position: <span id="mousePos">0, 0</span></div>
+    <canvas id="glCanvas" width="800" height="600"></canvas>
+    <div class="code-panel">
+        <h3>C++ Operator Overloading</h3>
+        <pre id="cppCode">
+class Vec2 {
+    float x, y;
+public:
+    Vec2(float x = 0, float y = 0) : x(x), y(y) {}
+    
+    Vec2 operator+(const Vec2& other) const {
+        return Vec2(x + other.x, y + other.y);
+    }
+    
+    Vec2 operator*(float scalar) const {
+        return Vec2(x * scalar, y * scalar);
+    }
+};</pre>
+    </div>
+
+    <script id="vertexShader" type="x-shader/x-vertex">
+        attribute vec4 aPosition;
+        void main() {
+            gl_Position = aPosition;
+        }
+    </script>
+
+    <script id="fragmentShader" type="x-shader/x-fragment">
+        precision mediump float;
+        
+        uniform vec2 uMouse;
+        uniform vec2 uResolution;
+        uniform float uTime;
+        
+        // Operator overloading-like behavior in GLSL
+        vec2 addVectors(vec2 a, vec2 b) {
+            return a + b;
+        }
+        
+        vec2 multiplyVector(vec2 v, float s) {
+            return v * s;
+        }
+        
+        void main() {
+            vec2 uv = gl_FragCoord.xy / uResolution;
+            vec2 mouse = uMouse / uResolution;
+            
+            // Create multiple interaction points
+            vec2 pos1 = addVectors(mouse, vec2(sin(uTime) * 0.1, cos(uTime) * 0.1));
+            vec2 pos2 = addVectors(mouse, vec2(cos(uTime) * 0.1, sin(uTime) * 0.1));
+            
+            // Calculate distances to interaction points
+            float d1 = length(uv - pos1);
+            float d2 = length(uv - pos2);
+            
+            // Create ripple effects
+            float ripple1 = sin(d1 * 50.0 - uTime * 5.0) * exp(-d1 * 3.0);
+            float ripple2 = sin(d2 * 50.0 - uTime * 5.0) * exp(-d2 * 3.0);
+            
+            // Combine effects using vector operations
+            vec3 color1 = vec3(0.5, 0.8, 1.0) * ripple1;
+            vec3 color2 = vec3(1.0, 0.5, 0.8) * ripple2;
+            
+            gl_FragColor = vec4(color1 + color2, 1.0);
+        }
+    </script>
+
+    <script>
+        let mouseX = 0, mouseY = 0;
+        let canvas, gl, program;
+        let timeLocation, mouseLocation, resolutionLocation;
+        let startTime = Date.now();
+
+        function initGL() {
+            canvas = document.getElementById('glCanvas');
+            gl = canvas.getContext('webgl');
+
+            if (!gl) {
+                alert('WebGL not supported');
+                return;
+            }
+
+            // Create shaders
+            const vertexShader = gl.createShader(gl.VERTEX_SHADER);
+            const fragmentShader = gl.createShader(gl.FRAGMENT_SHADER);
+
+            gl.shaderSource(vertexShader, document.getElementById('vertexShader').text);
+            gl.shaderSource(fragmentShader, document.getElementById('fragmentShader').text);
+
+            gl.compileShader(vertexShader);
+            gl.compileShader(fragmentShader);
+
+            // Create program
+            program = gl.createProgram();
+            gl.attachShader(program, vertexShader);
+            gl.attachShader(program, fragmentShader);
+            gl.linkProgram(program);
+
+            if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+                alert('Shader program failed to link: ' + gl.getProgramInfoLog(program));
+                return;
+            }
+
+            // Create vertex buffer
+            const vertices = new Float32Array([
+                -1, -1,
+                1, -1,
+                -1, 1,
+                1, 1
+            ]);
+
+            const vertexBuffer = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
+            gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+
+            // Get attribute and uniform locations
+            const positionLocation = gl.getAttribLocation(program, 'aPosition');
+            timeLocation = gl.getUniformLocation(program, 'uTime');
+            mouseLocation = gl.getUniformLocation(program, 'uMouse');
+            resolutionLocation = gl.getUniformLocation(program, 'uResolution');
+
+            gl.useProgram(program);
+            gl.enableVertexAttribArray(positionLocation);
+            gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
+        }
+
+        function render() {
+            const time = (Date.now() - startTime) / 1000;
+            
+            gl.uniform1f(timeLocation, time);
+            gl.uniform2f(mouseLocation, mouseX, canvas.height - mouseY);
+            gl.uniform2f(resolutionLocation, canvas.width, canvas.height);
+
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+            requestAnimationFrame(render);
+        }
+
+        function handleMouseMove(event) {
+            const rect = canvas.getBoundingClientRect();
+            mouseX = event.clientX - rect.left;
+            mouseY = event.clientY - rect.top;
+            
+            document.getElementById('mousePos').textContent = 
+                `${mouseX.toFixed(0)}, ${mouseY.toFixed(0)}`;
+        }
+
+        window.onload = function() {
+            initGL();
+            canvas.addEventListener('mousemove', handleMouseMove);
+            render();
+        };
+    </script>
+</body>
+</html>

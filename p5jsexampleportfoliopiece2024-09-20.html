@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chaotic Color Burst</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <style>
+        body { margin: 0; padding: 0; overflow: hidden; }
+    </style>
+</head>
+<body>
+    <script>
+        let particles = [];
+        let colorCycle = 0;
+        let lastShakeTime = 0;
+        const shakeThreshold = 30;
+        const maxParticles = 1000;
+
+        function setup() {
+            createCanvas(windowWidth, windowHeight);
+            colorMode(HSB, 360, 100, 100, 1);
+            background(0);
+        }
+
+        function draw() {
+            // Fast color cycling background
+            colorCycle = (colorCycle + 2) % 360;
+            background(colorCycle, 30, 15, 0.1);
+
+            // Update and display particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                particles[i].display();
+                if (particles[i].isDead()) {
+                    particles.splice(i, 1);
+                }
+            }
+
+            // Continuously add new particles
+            if (particles.length < maxParticles) {
+                particles.push(new Particle(random(width), random(height)));
+            }
+
+            // Display FPS
+            fill(255);
+            textSize(16);
+            text(`FPS: ${floor(frameRate())}`, 10, 20);
+            text(`Particles: ${particles.length}`, 10, 40);
+        }
+
+        function mousePressed() {
+            explode(mouseX, mouseY);
+        }
+
+        function mouseDragged() {
+            particles.push(new Particle(mouseX, mouseY));
+        }
+
+        function touchStarted() {
+            explode(touches[0].x, touches[0].y);
+            return false;
+        }
+
+        function touchMoved() {
+            particles.push(new Particle(touches[0].x, touches[0].y));
+            return false;
+        }
+
+        function deviceShaken() {
+            let currentTime = millis();
+            if (currentTime - lastShakeTime > 500) { // Cooldown of 500ms
+                clearParticles();
+                lastShakeTime = currentTime;
+            }
+        }
+
+        function explode(x, y) {
+            for (let i = 0; i < 100; i++) {
+                particles.push(new Particle(x, y));
+            }
+        }
+
+        function clearParticles() {
+            particles = [];
+            for (let i = 0; i < 200; i++) {
+                particles.push(new Particle(random(width), random(height)));
+            }
+        }
+
+        class Particle {
+            constructor(x, y) {
+                this.pos = createVector(x, y);
+                this.vel = p5.Vector.random2D().mult(random(2, 10));
+                this.acc = createVector(0, 0);
+                this.size = random(2, 20);
+                this.color = color(random(360), 100, 100, 0.7);
+                this.lifespan = 255;
+            }
+
+            update() {
+                this.vel.add(this.acc);
+                this.pos.add(this.vel);
+                this.acc.mult(0);
+                this.lifespan -= 2;
+
+                // Bounce off edges
+                if (this.pos.x < 0 || this.pos.x > width) this.vel.x *= -1;
+                if (this.pos.y < 0 || this.pos.y > height) this.vel.y *= -1;
+
+                // Chaotic movement
+                this.acc.add(p5.Vector.random2D().mult(0.5));
+            }
+
+            display() {
+                noStroke();
+                fill(this.color);
+                ellipse(this.pos.x, this.pos.y, this.size);
+            }
+
+            isDead() {
+                return this.lifespan < 0;
+            }
+        }
+
+        function windowResized() {
+            resizeCanvas(windowWidth, windowHeight);
+        }
+    </script>
+</body>
+</html>

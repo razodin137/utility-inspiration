@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trippy Chicken Paradise</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.3/howler.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.min.js"></script>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            touch-action: none;
+            font-family: Arial, sans-serif;
+        }
+        #scene-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        #title-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 10px 0;
+            z-index: 1000;
+        }
+        #title-bar ul {
+            list-style-type: none;
+            margin: 0;
+            padding: 0;
+            text-align: center;
+        }
+        #title-bar li {
+            display: inline-block;
+            margin: 0 15px;
+        }
+        #title-bar a {
+            color: white;
+            text-decoration: none;
+            font-size: 18px;
+            cursor: pointer;
+        }
+        #title-bar a:hover {
+            text-decoration: underline;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+        }
+        .modal-content {
+            background-color: rgba(255, 255, 255, 0.9);
+            margin: 15% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            transform-origin: center center;
+            transition: transform 0.3s ease-out;
+        }
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .close:hover,
+        .close:focus {
+            color: black;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        #trippy-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: linear-gradient(45deg, #ff00ff, #00ffff, #ffff00);
+            background-size: 400% 400%;
+            animation: gradient 15s ease infinite;
+        }
+        @keyframes gradient {
+            0% {background-position: 0% 50%;}
+            50% {background-position: 100% 50%;}
+            100% {background-position: 0% 50%;}
+        }
+        #joystick-container {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            width: 100px;
+            height: 100px;
+            background-color: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            touch-action: none;
+        }
+        #joystick {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 40px;
+            height: 40px;
+            background-color: rgba(255, 255, 255, 0.7);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+        #control-buttons {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        .control-btn {
+            width: 60px;
+            height: 60px;
+            background-color: rgba(255, 255, 255, 0.7);
+            border-radius: 50%;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            margin-bottom: 10px;
+        }
+        #egg-counter {
+            position: fixed;
+            top: 60px;
+            right: 20px;
+            background-color: rgba(255, 255, 255, 0.7);
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 18px;
+        }
+        #blog-preview {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(255, 255, 255, 0.7);
+            padding: 10px;
+            border-radius: 5px;
+            max-width: 300px;
+            text-align: center;
+        }
+        #blogModal .modal-content {
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        #cursor-ripple {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+        }
+    </style>
+</head>
+<body>
+    <div id="trippy-background"></div>
+    <div id="scene-container"></div>
+    <div id="title-bar">
+        <ul>
+            <li><a class="modal-open" data-modal="blogModal">Blog</a></li>
+            <li><a class="modal-open" data-modal="contactModal">Contact</a></li>
+            <li><a class="modal-open" data-modal="aboutModal">About Me</a></li>
+        </ul>
+    </div>
+    <div id="joystick-container">
+        <div id="joystick"></div>
+    </div>
+    <div id="control-buttons">
+        <button id="color-change-btn" class="control-btn">🎨</button>
+        <button id="feather-storm-btn" class="control-btn">🪶</button>
+        <button id="chicken-dance-btn" class="control-btn">💃</button>
+    </div>
+    <div id="egg-counter">Eggs: 0</div>
+    <div id="blog-preview">
+        <h3>Latest Blog Post</h3>
+        <p>Check out our new post: "The Art of Chicken Dance"</p>
+        <a class="modal-open" data-modal="blogModal">Read More</a>
+    </div>
+
+    <!-- Blog Modal -->
+    <div id="blogModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Chicken Paradise Blog</h2>
+            <article>
+                <h3>The Art of Chicken Dance</h3>
+                <p>Posted on May 1, 2023 by Chicken Enthusiast</p>
+                <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nullam in dui mauris. Vivamus hendrerit arcu sed erat molestie vehicula. Sed auctor neque eu tellus rhoncus ut eleifend nibh porttitor.</p>
+                <p>Chickens have long been known for their unique dance moves, but did you know that there's an art to it? In this post, we'll explore the intricate world of chicken choreography and how you can teach your feathered friends to bust a move!</p>
+            </article>
+            <article>
+                <h3>Egg-cellent Recipes for Chicken Lovers</h3>
+                <p>Posted on April 15, 2023 by Chef Clucky</p>
+                <p>Discover mouthwatering recipes that celebrate the versatility of eggs. From classic omelets to innovative egg-based desserts, we've got you covered. Read on for our top 5 egg-citing dishes!</p>
+            </article>
+            <article>
+                <h3>Chicken Coops: A Feather in Your Cap</h3>
+                <p>Posted on March 30, 2023 by Coop Designer</p>
+                <p>Building the perfect chicken coop can be a rewarding experience. Learn about the essential elements of a cozy coop and get inspired by our gallery of creative designs. Your chickens will thank you!</p>
+            </article>
+        </div>
+    </div>
+
+    <!-- Contact Modal -->
+    <div id="contactModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Contact Us</h2>
+            <form id="contact-form">
+                <input type="text" placeholder="Your Name" required>
+                <input type="email" placeholder="Your Email" required>
+                <textarea placeholder="Your Message" rows="4" required></textarea>
+                <button type="submit">Send</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- About Me Modal -->
+    <div id="aboutModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>About Me</h2>
+            <p>Hi there! I'm the creator of Trippy Chicken Paradise. As a passionate chicken enthusiast and web developer, I've combined my two loves to bring you this unique experience. When I'm not coding or tending to my flock, you can find me experimenting with new egg recipes or designing elaborate chicken coops.</p>
+            <p>Trippy Chicken Paradise is more than just a game – it's a celebration of all things chicken. I hope you enjoy exploring this whimsical world as much as I enjoyed creating it. Don't forget to check out our blog for more chicken-related content!</p>
+        </div>
+    </div>
+
+    <canvas id="cursor-ripple"></canvas>
+
+    <script>
+        let scene, camera, renderer, cube;
+        let joystickActive = false;
+        let joystickOrigin = { x: 0, y: 0 };
+        let joystickPosition = { x: 0, y: 0 };
+        let moveSpeed = 0.1;
+        let keyStates = { ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false };
+        let trailPoints = [];
+        let particles;
+        let dayNightCycle = 0;
+        let rainbowColors = [0xff0000, 0xff7f00, 0xffff00, 0x00ff00, 0x0000ff, 0x8b00ff];
+        let chickenDanceMode = false;
+        let eggCount = 0;
+        let eggs = [];
+        let feathers = [];
+
+        // Sound effects
+        const moveSound = new Howl({
+            src: ['path/to/move-sound.mp3'],
+            volume: 0.2
+        });
+
+        const backgroundMusic = new Howl({
+            src: ['path/to/background-music.mp3'],
+            loop: true,
+            volume: 0.1
+        });
+
+        const eggLaySound = new Howl({
+            src: ['path/to/egg-lay-sound.mp3'],
+            volume: 0.3
+        });
+
+        const eggCollectSound = new Howl({
+            src: ['path/to/egg-collect-sound.mp3'],
+            volume: 0.3
+        });
+
+        function init() {
+            scene = new THREE.Scene();
+            camera = new THREE.OrthographicCamera(
+                window.innerWidth / -2, window.innerWidth / 2,
+                window.innerHeight / 2, window.innerHeight / -2,
+                0.1, 1000
+            );
+            renderer = new THREE.WebGLRenderer({ alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.getElementById('scene-container').appendChild(renderer.domElement);
+
+            // Create a cube
+            const geometry = new THREE.BoxGeometry(50, 50, 50);
+            const material = new THREE.MeshBasicMaterial({ color: 0xffff00 });
+            cube = new THREE.Mesh(geometry, material);
+            scene.add(cube);
+
+            // Create particle system
+            createParticleSystem();
+
+            camera.position.z = 5;
+
+            backgroundMusic.play();
+
+            animate();
+        }
+
+        function createParticleSystem() {
+            const particleCount = 1000;
+            const particles = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+
+            for (let i = 0; i < particleCount * 3; i += 3) {
+                positions[i] = Math.random() * window.innerWidth - window.innerWidth / 2;
+                positions[i + 1] = Math.random() * window.innerHeight - window.innerHeight / 2;
+                positions[i + 2] = 0;
+            }
+
+            particles.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const particleMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 2 });
+            const particleSystem = new THREE.Points(particles, particleMaterial);
+            scene.add(particleSystem);
+        }
+
+        function updateDayNightCycle() {
+            dayNightCycle += 0.001;
+            const r = Math.sin(dayNightCycle) * 0.5 + 0.5;
+            const g = Math.sin(dayNightCycle + 2) * 0.5 + 0.5;
+            const b = Math.sin(dayNightCycle + 4) * 0.5 + 0.5;
+            scene.background = new THREE.Color(r, g, b);
+        }
+
+        function updateTrail() {
+            trailPoints.unshift(cube.position.clone());
+            if (trailPoints.length > 20) {
+                trailPoints.pop();
+            }
+
+            scene.remove(scene.getObjectByName('trail'));
+
+            const trailGeometry = new THREE.BufferGeometry().setFromPoints(trailPoints);
+            const trailMaterial = new THREE.LineBasicMaterial({
+                color: rainbowColors[Math.floor(Math.random() * rainbowColors.length)],
+                linewidth: 2
+            });
+            const trail = new THREE.Line(trailGeometry, trailMaterial);
+            trail.name = 'trail';
+            scene.add(trail);
+        }
+
+        function updateChickenDance() {
+            if (chickenDanceMode) {
+                const time = Date.now() * 0.005;
+                cube.rotation.x = Math.sin(time * 0.7) * 0.2;
+                cube.rotation.y = Math.sin(time * 0.3) * 0.1;
+                cube.rotation.z = Math.sin(time * 0.2) * 0.15;
+            } else {
+                cube.rotation.set(0, 0, 0);
+            }
+        }
+
+        function layEgg() {
+            if (Math.random() < 0.01) {
+                const eggGeometry = new THREE.SphereGeometry(10, 32, 32);
+                const eggMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
+                const egg = new THREE.Mesh(eggGeometry, eggMaterial);
+                egg.position.set(
+                    cube.position.x + (Math.random() - 0.5) * 100,
+                    cube.position.y + (Math.random() - 0.5) * 100,
+                    0
+                );
+                scene.add(egg);
+                eggs.push(egg);
+                eggLaySound.play();
+            }
+        }
+
+        function collectEggs() {
+            eggs = eggs.filter(egg => {
+                const distance = egg.position.distanceTo(cube.position);
+                if (distance < 30) {
+                    scene.remove(egg);
+                    eggCount++;
+                    document.getElementById('egg-counter').textContent = `Eggs: ${eggCount}`;
+                    eggCollectSound.play();
+                    return false;
+                }
+                return true;
+            });
+        }
+
+        function createFeather() {
+            const featherGeometry = new THREE.PlaneGeometry(10, 20);
+            const featherMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+            const feather = new THREE.Mesh(featherGeometry, featherMaterial);
+            feather.position.set(
+                Math.random() * window.innerWidth - window.innerWidth / 2,
+                window.innerHeight / 2 + 50,
+                0
+            );
+            feather.rotation.z = Math.random() * Math.PI;
+            scene.add(feather);
+            feathers.push(feather);
+        }
+
+        function updateFeathers() {
+            feathers.forEach((feather, index) => {
+                feather.position.y -= 1;
+                feather.rotation.z += 0.01;
+                if (feather.position.y < -window.innerHeight / 2 - 50) {
+                    scene.remove(feather);
+                    feathers.splice(index, 1);
+                }
+            });
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Move the cube based on joystick input and arrow keys
+            let moveX = joystickPosition.x + (keyStates.ArrowRight ? 1 : 0) - (keyStates.ArrowLeft ? 1 : 0);
+            let moveY = joystickPosition.y + (keyStates.ArrowUp ? 1 : 0) - (keyStates.ArrowDown ? 1 : 0);
+
+            // Normalize diagonal movement
+            if (moveX !== 0 && moveY !== 0) {
+                const length = Math.sqrt(moveX * moveX + moveY * moveY);
+                moveX /= length;
+                moveY /= length;
+            }
+
+            if (moveX !== 0 || moveY !== 0) {
+                moveSound.play();
+            }
+
+            cube.position.x += moveX * moveSpeed * 100;
+            cube.position.y += moveY * moveSpeed * 100;
+
+            updateTrail();
+            updateDayNightCycle();
+            updateChickenDance();
+            layEgg();
+            collectEggs();
+            updateFeathers();
+
+            renderer.render(scene, camera);
+        }
+
+        function onJoystickStart(event) {
+            joystickActive = true;
+            const rect = event.target.getBoundingClientRect();
+            joystickOrigin = {
+                x: rect.left + rect.width / 2,
+                y: rect.top + rect.height / 2
+            };
+            updateJoystickPosition(event);
+        }
+
+        function onJoystickMove(event) {
+            if (!joystickActive) return;
+            event.preventDefault();
+            updateJoystickPosition(event);
+        }
+
+        function updateJoystickPosition(event) {
+            const joystick = document.getElementById('joystick');
+            const maxDistance = 30;
+
+            let clientX, clientY;
+            if (event.touches) {
+                clientX = event.touches[0].clientX;
+                clientY = event.touches[0].clientY;
+            } else {
+                clientX = event.clientX;
+                clientY = event.clientY;
+            }
+
+            let x = clientX - joystickOrigin.x;
+            let y = clientY - joystickOrigin.y;
+
+            const distance = Math.sqrt(x * x + y * y);
+            if (distance > maxDistance) {
+                x *= maxDistance / distance;
+                y *= maxDistance / distance;
+            }
+
+            joystick.style.transform = `translate(${x}px, ${y}px)`;
+            joystickPosition = { x: x / maxDistance, y: -y / maxDistance };
+        }
+
+        function onJoystickEnd() {
+            joystickActive = false;
+            joystickPosition = { x: 0, y: 0 };
+            document.getElementById('joystick').style.transform = 'translate(0px, 0px)';
+        }
+
+        function onColorChange() {
+            const randomColor = Math.floor(Math.random()*16777215).toString(16);
+            cube.material.color.setHex('0x' + randomColor);
+        }
+
+        function onFeatherStorm() {
+            for (let i = 0; i < 50; i++) {
+                createFeather();
+            }
+        }
+
+        function onChickenDance() {
+            chickenDanceMode = !chickenDanceMode;
+        }
+
+        function onWindowResize() {
+            camera.left = window.innerWidth / -2;
+            camera.right = window.innerWidth / 2;
+            camera.top = window.innerHeight / 2;
+            camera.bottom = window.innerHeight / -2;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        let p5Canvas;
+        let ripples = [];
+
+        function setup() {
+            p5Canvas = createCanvas(windowWidth, windowHeight);
+            p5Canvas.id('cursor-ripple');
+            p5Canvas.position(0, 0);
+            p5Canvas.style('pointer-events', 'none');
+        }
+
+        function draw() {
+            clear();
+            ripples = ripples.filter(ripple => ripple.alpha > 0);
+            ripples.forEach(ripple => ripple.display());
+        }
+
+        function mousePressed() {
+            ripples.push(new Ripple(mouseX, mouseY));
+        }
+
+        function touchStarted() {
+            ripples.push(new Ripple(touches[0].x, touches[0].y));
+        }
+
+        class Ripple {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.radius = 0;
+                this.alpha = 255;
+            }
+
+            display() {
+                noFill();
+                stroke(255, 255, 255, this.alpha);
+                strokeWeight(2);
+                circle(this.x, this.y, this.radius * 2);
+                this.radius += 5;
+                this.alpha -= 5;
+            }
+        }
+
+        function warpText() {
+            const modalContents = document.querySelectorAll('.modal-content');
+            modalContents.forEach(content => {
+                const rect = content.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                const distX = (mouseX - centerX) / (window.innerWidth / 2);
+                const distY = (mouseY - centerY) / (window.innerHeight / 2);
+                const warpFactor = 5;
+                content.style.transform = `perspective(1000px) rotateX(${distY * warpFactor}deg) rotateY(${-distX * warpFactor}deg)`;
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            init();
+
+            const joystickContainer = document.getElementById('joystick-container');
+            const colorChangeBtn = document.getElementById('color-change-btn');
+            const featherStormBtn = document.getElementById('feather-storm-btn');
+            const chickenDanceBtn = document.getElementById('chicken-dance-btn');
+
+            joystickContainer.addEventListener('pointerdown', onJoystickStart);
+            joystickContainer.addEventListener('pointermove', onJoystickMove);
+            joystickContainer.addEventListener('pointerup', onJoystickEnd);
+            joystickContainer.addEventListener('pointercancel', onJoystickEnd);
+
+            joystickContainer.addEventListener('touchstart', onJoystickStart);
+            joystickContainer.addEventListener('touchmove', onJoystickMove);
+            joystickContainer.addEventListener('touchend', onJoystickEnd);
+            joystickContainer.addEventListener('touchcancel', onJoystickEnd);
+
+            colorChangeBtn.addEventListener('click', onColorChange);
+            featherStormBtn.addEventListener('click', onFeatherStorm);
+            chickenDanceBtn.addEventListener('click', onChickenDance);
+
+            window.addEventListener('resize', onWindowResize);
+
+            window.addEventListener('keydown', (event) => {
+                if (event.key in keyStates) {
+                    keyStates[event.key] = true;
+                }
+            });
+
+            window.addEventListener('keyup', (event) => {
+                if (event.key in keyStates) {
+                    keyStates[event.key] = false;
+                }
+            });
+
+            // Modal functionality
+            const modalOpenButtons = document.querySelectorAll('.modal-open');
+            const modalCloseButtons = document.querySelectorAll('.close');
+            const modals = document.querySelectorAll('.modal');
+
+            modalOpenButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const modalId = button.getAttribute('data-modal');
+                    document.getElementById(modalId).style.display = 'block';
+                });
+            });
+
+            modalCloseButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    button.closest('.modal').style.display = 'none';
+                });
+            });
+
+            window.addEventListener('click', (event) => {
+                if (event.target.classList.contains('modal')) {
+                    event.target.style.display = 'none';
+                }
+            });
+
+            // Contact form submission
+            document.getElementById('contact-form').addEventListener('submit', (event) => {
+                event.preventDefault();
+                alert('Thank you for your message! We\'ll get back to you soon.');
+                event.target.reset();
+            });
+
+            // Add mouse move event listener for text warping
+            document.addEventListener('mousemove', (event) => {
+                mouseX = event.clientX;
+                mouseY = event.clientY;
+                warpText();
+            });
+
+            // Update modal content to be scrollable
+            const blogModalContent = document.querySelector('#blogModal .modal-content');
+            blogModalContent.style.overflowY = 'auto';
+            blogModalContent.style.maxHeight = '70vh';
+        });
+
+        // Add p5.js windowResized function
+        function windowResized() {
+            resizeCanvas(windowWidth, windowHeight);
+        }
+    </script>
+</body>
+</html>

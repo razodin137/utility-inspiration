@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Dynamic Oblongs</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.2/p5.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background-color: #f0f0f0;
+      overflow: hidden;
+    }
+    #canvas-container {
+      cursor: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <script>
+    let oblongs = [];
+    let canvas;
+    let activeOblong = null;
+    let isDragging = false;
+    let isResizing = false;
+    let dragOffset = { x: 0, y: 0 };
+    let dragVelocity = { x: 0, y: 0 };
+
+    function setup() {
+      canvas = createCanvas(windowWidth, windowHeight);
+      canvas.parent('canvas-container');
+      textAlign(CENTER, CENTER);
+      textSize(16);
+    }
+
+    function draw() {
+      // Create background gradient following mouse orientation
+      let angle = atan2(mouseY - height/2, mouseX - width/2);
+      let gradientColor1 = color(200, 220, 255);
+      let gradientColor2 = color(255, 200, 220);
+      for(let i = 0; i < width; i++){
+        let inter = map(i, 0, width, 0, 1);
+        let c = lerpColor(gradientColor1, gradientColor2, inter);
+        stroke(c);
+        let x1 = width/2 + cos(angle) * i;
+        let y1 = height/2 + sin(angle) * i;
+        let x2 = width/2 + cos(angle + PI) * (width - i);
+        let y2 = height/2 + sin(angle + PI) * (width - i);
+        line(x1, y1, x2, y2);
+      }
+      
+      // Draw lines following mouse orientation
+      stroke(255, 255, 255, 50);
+      for (let i = -height; i < width + height; i += 20) {
+        let x1 = i;
+        let y1 = 0;
+        let x2 = i + height * tan(angle);
+        let y2 = height;
+        line(x1, y1, x2, y2);
+      }
+      
+      for (let oblong of oblongs) {
+        drawWarpedOblong(oblong);
+      }
+
+      // Update drag velocity
+      if (isDragging && activeOblong) {
+        dragVelocity.x = mouseX - pmouseX;
+        dragVelocity.y = mouseY - pmouseY;
+      } else {
+        dragVelocity.x *= 0.9;
+        dragVelocity.y *= 0.9;
+      }
+
+      // Draw resize handle if an oblong is active
+      if (activeOblong) {
+        fill(0);
+        noStroke();
+        circle(activeOblong.x + activeOblong.width, activeOblong.y + activeOblong.height, 10);
+      }
+    }
+
+    function drawWarpedOblong(oblong) {
+      let oblongCenter = createVector(oblong.x + oblong.width / 2, oblong.y + oblong.height / 2);
+      let mouseVector = createVector(mouseX - oblongCenter.x, mouseY - oblongCenter.y);
+      let distortion = mouseVector.mag() / 100;
+
+      push();
+      translate(oblong.x, oblong.y);
+      
+      // Apply ripple and drag effects
+      let time = millis() / 1000;
+      let rippleFreq = 2 * PI / oblong.rippleDuration;
+      let rippleAmp = oblong.rippleAmplitude * max(0, 1 - (time - oblong.rippleStartTime) / oblong.rippleDuration);
+      
+      // Draw warped oblong
+      fill(oblong.color);
+      noStroke();
+      beginShape();
+      for (let i = 0; i < TWO_PI; i += 0.1) {
+        let r = oblong.shapeFunction(i);
+        let x = r * cos(i) * oblong.width / 2;
+        let y = r * sin(i) * oblong.height / 2;
+        let xOff = sin(x * 0.1 + frameCount * 0.05) * distortion;
+        let yOff = cos(y * 0.1 + frameCount * 0.05) * distortion;
+        let rippleOffset = rippleAmp * sin(rippleFreq * (time - oblong.rippleStartTime) - 
+                           dist(x, y, 0, 0) / 10);
+        let rippleX = rippleOffset * cos(oblong.rippleAngle);
+        let rippleY = rippleOffset * sin(oblong.rippleAngle);
+        let dragX = sin(y * 0.1) * dragVelocity.x;
+        let dragY = sin(x * 0.1) * dragVelocity.y;
+        vertex(x + xOff + rippleX + dragX, y + yOff + rippleY + dragY);
+      }
+      endShape(CLOSE);
+
+      // Draw text if it exists
+      if (oblong.text) {
+        fill(0);
+        text(oblong.text, oblong.width / 2, oblong.height / 2);
+      }
+      
+      pop();
+    }
+
+    function mousePressed() {
+      let clickedOblong = oblongs.find(oblong => 
+        mouseX > oblong.x && mouseX < oblong.x + oblong.width &&
+        mouseY > oblong.y && mouseY < oblong.y + oblong.height
+      );
+
+      if (clickedOblong) {
+        activeOblong = clickedOblong;
+        if (dist(mouseX, mouseY, clickedOblong.x + clickedOblong.width, clickedOblong.y + clickedOblong.height) < 10) {
+          isResizing = true;
+        } else {
+          isDragging = true;
+          dragOffset.x = mouseX - clickedOblong.x;
+          dragOffset.y = mouseY - clickedOblong.y;
+        }
+      } else {
+        let newOblong = createNewOblong(mouseX, mouseY);
+        oblongs.push(newOblong);
+        activeOblong = newOblong;
+      }
+
+      triggerRipple(activeOblong);
+    }
+
+    function mouseDragged() {
+      if (isDragging && activeOblong) {
+        activeOblong.x = mouseX - dragOffset.x;
+        activeOblong.y = mouseY - dragOffset.y;
+      } else if (isResizing && activeOblong) {
+        activeOblong.width = max(50, mouseX - activeOblong.x);
+        activeOblong.height = max(50, mouseY - activeOblong.y);
+      }
+    }
+
+    function mouseReleased() {
+      isDragging = false;
+      isResizing = false;
+    }
+
+    function keyTyped() {
+      if (activeOblong) {
+        if (keyCode === ENTER) {
+          activeOblong.text += '\n';
+        } else if (keyCode === BACKSPACE) {
+          activeOblong.text = activeOblong.text.slice(0, -1);
+        } else {
+          activeOblong.text = (activeOblong.text || "") + key;
+        }
+        return false;
+      }
+    }
+
+    function keyPressed() {
+      if (activeOblong) {
+        if (keyCode === BACKSPACE) {
+          activeOblong.text = (activeOblong.text || "").slice(0, -1);
+          return false;
+        } else if (keyCode === DELETE) {
+          oblongs = oblongs.filter(oblong => oblong !== activeOblong);
+          activeOblong = null;
+          return false;
+        }
+      }
+    }
+
+    function createNewOblong(x, y) {
+      return {
+        x: x,
+        y: y,
+        width: random(100, 300),
+        height: random(100, 300),
+        text: "",
+        color: color(random(255), random(255), random(255), 180),
+        rippleStartTime: millis() / 1000,
+        rippleAmplitude: random(10, 30),
+        rippleDuration: random(0.5, 1.5),
+        rippleAngle: random(TWO_PI),
+        shapeFunction: createRandomShapeFunction()
+      };
+    }
+
+    function createRandomShapeFunction() {
+      let numTerms = floor(random(3, 6));
+      let terms = [];
+      for (let i = 0; i < numTerms; i++) {
+        terms.push({
+          amplitude: random(0.1, 0.5),
+          frequency: random(1, 5),
+          phase: random(TWO_PI)
+        });
+      }
+      return (angle) => {
+        let r = 1;
+        for (let term of terms) {
+          r += term.amplitude * sin(term.frequency * angle + term.phase);
+        }
+        return r;
+      };
+    }
+
+    function triggerRipple(oblong) {
+      oblong.rippleStartTime = millis() / 1000;
+      oblong.rippleAmplitude = random(10, 30);
+      oblong.rippleDuration = random(0.5, 1.5);
+      oblong.rippleAngle = random(TWO_PI);
+    }
+
+    function windowResized() {
+      resizeCanvas(windowWidth, windowHeight);
+    }
+  </script>
+</body>
+</html>

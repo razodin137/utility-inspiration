@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Retro Tech To-Do List</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: 'VT323', monospace;
+            background-color: #000;
+            color: #FF6B00;
+            overflow: hidden;
+        }
+        #container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            width: 80%;
+            max-width: 600px;
+            z-index: 10;
+        }
+        h1 {
+            font-size: 3em;
+            margin-bottom: 20px;
+        }
+        input, button {
+            font-family: 'VT323', monospace;
+            font-size: 1.2em;
+            background-color: #111;
+            color: #FF6B00;
+            border: 1px solid #FF6B00;
+            padding: 5px 10px;
+            margin: 5px;
+        }
+        button {
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #FF6B00;
+            color: #000;
+        }
+        ul {
+            list-style-type: none;
+            padding: 0;
+            text-align: left;
+        }
+        li {
+            margin: 10px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .subtask {
+            margin-left: 20px;
+            font-size: 0.9em;
+        }
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 0;
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <h1>RETRO TASKS</h1>
+        <input type="text" id="taskInput" placeholder="Enter task (Ctrl+Enter for subtask)">
+        <button onclick="addTask()">ADD</button>
+        <ul id="taskList"></ul>
+    </div>
+    
+    <script>
+        let particles = [];
+        let ripples = [];
+        const phi = (1 + Math.sqrt(5)) / 2; // Golden ratio
+
+        function setup() {
+            createCanvas(windowWidth, windowHeight);
+        }
+
+        function draw() {
+            background(0, 20);
+            
+            // Update and display particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                particles[i].display();
+                if (particles[i].isDead()) {
+                    particles.splice(i, 1);
+                }
+            }
+
+            // Update and display ripples
+            for (let i = ripples.length - 1; i >= 0; i--) {
+                ripples[i].update();
+                ripples[i].display();
+                if (ripples[i].isDead()) {
+                    ripples.splice(i, 1);
+                }
+            }
+
+            if (frameCount % 30 === 0 || particles.length === 0) {
+                addParticle(random(width), random(height));
+            }
+        }
+
+        function mousePressed() {
+            addRipple(mouseX, mouseY);
+        }
+
+        function addParticle(x, y) {
+            particles.push(new Particle(x, y));
+        }
+
+        function addRipple(x, y) {
+            ripples.push(new Ripple(x, y));
+        }
+
+        class Particle {
+            constructor(x, y) {
+                this.pos = createVector(x, y);
+                this.vel = p5.Vector.random2D().mult(random(0.5, 2));
+                this.size = random(2, 5);
+                this.life = 255;
+            }
+
+            update() {
+                this.pos.add(this.vel);
+                this.life -= 2;
+            }
+
+            display() {
+                noStroke();
+                fill(255, 107, 0, this.life);
+                ellipse(this.pos.x, this.pos.y, this.size);
+            }
+
+            isDead() {
+                return this.life < 0;
+            }
+        }
+
+        class Ripple {
+            constructor(x, y) {
+                this.pos = createVector(x, y);
+                this.size = 0;
+                this.life = 255;
+                this.maxSize = random(50, 100);
+                this.noiseOffset = random(1000);
+                this.rotationSpeed = random(-0.05, 0.05);
+                this.distortionFactor = random(0.1, 0.3);
+            }
+
+            update() {
+                this.size += 2;
+                this.life -= 5;
+                this.noiseOffset += 0.02;
+            }
+
+            display() {
+                push();
+                translate(this.pos.x, this.pos.y);
+                rotate(frameCount * this.rotationSpeed);
+                noFill();
+                stroke(255, 107, 0, this.life);
+                strokeWeight(2);
+                
+                beginShape();
+                for (let i = 0; i < TWO_PI; i += 0.1) {
+                    let r = this.size * sqrt(i) / sqrt(TWO_PI);
+                    let noiseVal = noise(cos(i) + 1, sin(i) + 1, this.noiseOffset);
+                    let distortion = map(noiseVal, 0, 1, -this.distortionFactor, this.distortionFactor);
+                    r *= (1 + distortion);
+                    
+                    let x = r * cos(i * phi);
+                    let y = r * sin(i * phi);
+                    
+                    // Add some chaotic variation
+                    x += cos(i * 3) * this.size * 0.1;
+                    y += sin(i * 2) * this.size * 0.1;
+                    
+                    vertex(x, y);
+                }
+                endShape();
+                
+                pop();
+            }
+
+            isDead() {
+                return this.life < 0 || this.size > this.maxSize;
+            }
+        }
+
+        function windowResized() {
+            resizeCanvas(windowWidth, windowHeight);
+        }
+
+        // Task functionality
+        function addTask(isSubtask = false) {
+            const taskInput = document.getElementById('taskInput');
+            const taskList = document.getElementById('taskList');
+            
+            if (taskInput.value !== '') {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <span>${taskInput.value}</span>
+                    <button onclick="removeTask(this)">DONE</button>
+                `;
+                if (isSubtask) {
+                    li.classList.add('subtask');
+                    const lastTask = taskList.lastElementChild;
+                    if (lastTask) {
+                        lastTask.appendChild(li);
+                    } else {
+                        taskList.appendChild(li);
+                    }
+                } else {
+                    taskList.appendChild(li);
+                }
+                taskInput.value = '';
+                
+                // Add particles burst effect
+                for (let i = 0; i < 20; i++) {
+                    addParticle(random(width), random(height));
+                }
+            }
+        }
+
+        function removeTask(button) {
+            button.parentElement.remove();
+            
+            // Add particles burst effect
+            for (let i = 0; i < 10; i++) {
+                addParticle(random(width), random(height));
+            }
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Enter') {
+                if (event.ctrlKey) {
+                    addTask(true); // Add subtask
+                } else {
+                    addTask(); // Add main task
+                }
+            }
+        });
+
+        // Click ripple effect
+        document.addEventListener('click', function(event) {
+            addRipple(event.clientX, event.clientY);
+        });
+    </script>
+</body>
+</html>
+

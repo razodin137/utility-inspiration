@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant Menu</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@300;400;500&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            line-height: 1.6;
+            color: #1a1a1a;
+        }
+
+        h1, h2, h3 {
+            font-family: 'Cormorant Garamond', serif;
+        }
+
+        .menu-title {
+            font-size: 3.5rem;
+            letter-spacing: 0.05em;
+            font-weight: 500;
+            color: #1e3a8a;
+        }
+
+        .section-title {
+            font-size: 2.25rem;
+            letter-spacing: 0.03em;
+            font-weight: 500;
+            color: #1e3a8a;
+            margin-bottom: 2rem;
+        }
+
+        .menu-item {
+            padding: 1.5rem 0;
+            border-bottom: 1px solid #f3f4f6;
+        }
+
+        .menu-item:last-child {
+            border-bottom: none;
+        }
+
+        .menu-item-name {
+            font-size: 1.25rem;
+            font-weight: 400;
+            margin-bottom: 0.5rem;
+        }
+
+        .menu-item-price {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.25rem;
+            color: #1e3a8a;
+        }
+
+        .allergen-tag {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            margin: 0.25rem;
+            border-radius: 9999px;
+            background-color: #f3f4f6;
+            font-size: 0.75rem;
+            color: #4b5563;
+        }
+
+        .nav-link {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 2rem;
+            color: #9ca3af;
+            text-decoration: none;
+            padding: 1rem 2rem;
+            transition: color 0.2s;
+        }
+
+        .nav-link:hover {
+            color: #1e3a8a;
+        }
+
+        .nav-link.active {
+            color: #1e3a8a;
+            border-bottom: 2px solid #1e3a8a;
+        }
+    </style>
+</head>
+<body class="bg-white">
+    <nav class="border-b border-gray-100 sticky top-0 bg-white/95 backdrop-blur">
+        <div class="max-w-6xl mx-auto">
+            <div class="flex justify-center space-x-24 py-8">
+                <a href="#dishes" class="nav-link">Dishes</a>
+                <a href="#desserts" class="nav-link active">Desserts</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-4xl mx-auto px-6 py-16">
+        <section id="desserts" class="space-y-24">
+            <div class="space-y-12">
+                <h2 class="section-title">Desserts</h2>
+                <div class="space-y-4">
+                    <div class="menu-item flex justify-between items-start">
+                        <div>
+                            <h3 class="menu-item-name">Drunk pineapple</h3>
+                        </div>
+                        <span class="menu-item-price">10 €</span>
+                    </div>
+
+                    <div class="menu-item flex justify-between items-start">
+                        <div>
+                            <h3 class="menu-item-name">Amazing Pink Panther o Pantera Rosa</h3>
+                            <div class="mt-2">
+                                <span class="allergen-tag">Milk</span>
+                            </div>
+                        </div>
+                        <span class="menu-item-price">11 €</span>
+                    </div>
+
+                    <div class="menu-item flex justify-between items-start">
+                        <div>
+                            <h3 class="menu-item-name">Lime gintonic</h3>
+                        </div>
+                        <span class="menu-item-price">8,50 €</span>
+                    </div>
+
+                    <div class="menu-item flex justify-between items-start">
+                        <div>
+                            <h3 class="menu-item-name">Strawberries with ice cream</h3>
+                            <div class="mt-2">
+                                <span class="allergen-tag">Milk</span>
+                            </div>
+                        </div>
+                        <span class="menu-item-price">10 €</span>
+                    </div>
+
+                    <div class="menu-item flex justify-between items-start">
+                        <div>
+                            <h3 class="menu-item-name">Ying-Yang cheesecake or Quin Cacau</h3>
+                            <div class="mt-2">
+                                <span class="allergen-tag">Gluten</span>
+                                <span class="allergen-tag">Milk</span>
+                                <span class="allergen-tag">Nuts</span>
+                            </div>
+                        </div>
+                        <span class="menu-item-price">16 €/u – 9 €/half serving</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-8">
+                <h2 class="section-title">Artisanal Ice Cream</h2>
+                <div class="menu-item">
+                    <h3 class="menu-item-name">Artisanal ice cream to share and toppings – 500ml</h3>
+                    <span class="menu-item-price">16 €</span>
+                    <ul class="mt-4 space-y-2 text-gray-600">
+                        <li>– Strawberry sorbet with ice cream</li>
+                        <li>– Vainigla ice cream with cookie and chocolate</li>
+                        <li>– Chocolate ice cream with bread, oil and salt</li>
+                        <li>– Lemon sorbet with lemon and mint shaving</li>
+                        <li>– Pineapple sorbet with coconut ice cream, yogurt and passion fruit</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="space-y-12">
+                <h2 class="section-title">Sweet Wines</h2>
+                <div class="space-y-4">
+                    <div class="menu-item flex justify-between items-start">
+                        <h3 class="menu-item-name">Château Laribotte – Sauternes – Semillón i Sauvignon Blanc</h3>
+                        <span class="menu-item-price">9 €</span>
+                    </div>
+                    <div class="menu-item flex justify-between items-start">
+                        <h3 class="menu-item-name">San Emilio Lustau – Jerez – Pedro Ximenez</h3>
+                        <span class="menu-item-price">7 €</span>
+                    </div>
+                    <div class="menu-item flex justify-between items-start">
+                        <h3 class="menu-item-name">LVB Noval – Porto</h3>
+                        <span class="menu-item-price">7 €</span>
+                    </div>
+                    <div class="menu-item flex justify-between items-start">
+                        <h3 class="menu-item-name">Chateau Dereszla 5 Puttonyos 2017 – Tokaji</h3>
+                        <span class="menu-item-price">9,50 €</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-gray-50 p-12 rounded-xl">
+                <h2 class="text-xl text-blue-900 mb-6">Allergens and Food Intolerances</h2>
+                <p class="text-gray-600 mb-8">
+                    Inform us if you have any food allergies or intolerances.
+                </p>
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                    <div class="flex items-center space-x-2">
+                        <span class="w-2 h-2 bg-blue-900 rounded-full"></span>
+                        <span class="text-gray-600">Nuts</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="w-2 h-2 bg-blue-900 rounded-full"></span>
+                        <span class="text-gray-600">Milk</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="w-2 h-2 bg-blue-900 rounded-full"></span>
+                        <span class="text-gray-600">Gluten</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="w-2 h-2 bg-blue-900 rounded-full"></span>
+                        <span class="text-gray-600">Eggs</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

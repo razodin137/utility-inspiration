@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced Interactive Lightshow</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        body { margin: 0; overflow: hidden; }
+        canvas { position: absolute; top: 0; left: 0; }
+    </style>
+</head>
+<body>
+    <script id="vertexShader" type="x-shader/x-vertex">
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+    </script>
+    <script id="fragmentShader" type="x-shader/x-fragment">
+        uniform float time;
+        varying vec2 vUv;
+
+        // EDIT: Adjust these values to change the Voight pattern
+        #define CELL_SIZE 0.2
+        #define LINE_WIDTH 0.2
+        #define PULSE_SPEED 2.6
+        #define COLOR_SHIFT_SPEED 0.9
+
+        float voight(vec2 p) {
+            // EDIT: Modify this function to change the pattern
+            vec2 id = floor(p / CELL_SIZE);
+            vec2 gv = fract(p / CELL_SIZE) - 0.6;
+            
+            float d = abs(abs(gv.x) - abs(gv.y));
+            float diag = smoothstep(0.0, LINE_WIDTH, d);
+            
+            float vert = smoothstep(0.0, LINE_WIDTH, abs(gv.x));
+            float horiz = smoothstep(0.0, LINE_WIDTH, abs(gv.y));
+            
+            return min(diag, min(vert, horiz));
+        }
+
+        void main() {
+            vec2 uv = vUv * 2.0 - 1.0;
+            
+            // EDIT: Adjust scale and offset for different patterns
+            float scale = 10.0 + sin(time * 0.2) * 5.0;
+            vec2 offset = vec2(sin(time * 0.1), cos(time * 0.1)) * 0.5;
+            
+            float v = voight((uv + offset) * scale);
+            
+            // EDIT: Modify color palette and pulsation
+            vec3 col1 = vec3(0.2, 0.8, 0.4);
+            vec3 col2 = vec3(1.0, 0.3, 0.3);
+            float pulse = (sin(time * PULSE_SPEED) + 1.0) * 0.5;
+            
+            vec3 color = mix(col1, col2, v * pulse);
+            color *= 0.8 + 0.2 * cos(time * COLOR_SHIFT_SPEED + uv.xyx + vec3(0, 2, 4));
+            
+            gl_FragColor = vec4(color, 1.0);
+        }
+    </script>
+    <script>
+        let scene, camera, renderer, cubes = [];
+        let shaderMaterial, shaderPlane;
+        let p5Canvas;
+
+        function setup() {
+            p5Canvas = createCanvas(windowWidth, windowHeight);
+            p5Canvas.position(0, 0);
+            p5Canvas.style('z-index', '1');
+            
+            initThreeJS();
+            initWebGLShader();
+        }
+
+        function initThreeJS() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.domElement.style.position = 'absolute';
+            renderer.domElement.style.top = '0';
+            renderer.domElement.style.left = '0';
+            renderer.domElement.style.zIndex = '0';
+            document.body.appendChild(renderer.domElement);
+
+            // EDIT: Adjust number of cubes, their size, or distribution
+            for (let i = 0; i < 187; i++) {
+                const geometry = new THREE.BoxGeometry();
+                const material = new THREE.MeshPhongMaterial({ color: Math.random() * 0xffffff });
+                const cube = new THREE.Mesh(geometry, material);
+                cube.position.set(
+                    Math.random() * 10 - 5,
+                    Math.random() * 10 - 5,
+                    Math.random() * 10 - 15
+                );
+                scene.add(cube);
+                cubes.push(cube);
+            }
+
+            const light = new THREE.PointLight(0xffffff, 1, 100);
+            light.position.set(0, 0, 10);
+            scene.add(light);
+
+            camera.position.z = 5;
+        }
+
+        function initWebGLShader() {
+            const uniforms = {
+                time: { value: 1.0 }
+            };
+
+            shaderMaterial = new THREE.ShaderMaterial({
+                uniforms: uniforms,
+                vertexShader: document.getElementById('vertexShader').textContent,
+                fragmentShader: document.getElementById('fragmentShader').textContent
+            });
+
+            const planeGeometry = new THREE.PlaneGeometry(2, 2);
+            shaderPlane = new THREE.Mesh(planeGeometry, shaderMaterial);
+            scene.add(shaderPlane);
+        }
+
+        function draw() {
+            clear();
+            updateThreeJS();
+            drawParticles();
+        }
+
+        function updateThreeJS() {
+            // EDIT: Adjust rotation speed or behavior of cubes
+            cubes.forEach(cube => {
+                cube.rotation.x += 0.01;
+                cube.rotation.y += 0.01;
+            });
+
+            shaderMaterial.uniforms.time.value = performance.now() / 1000;
+
+            renderer.render(scene, camera);
+        }
+
+        function drawParticles() {
+            // EDIT: Modify particle behavior, number, or appearance
+            for (let i = 0; i < 100; i++) {
+                let x = noise(i * 0.02, frameCount * 0.01) * width;
+                let y = noise(i * 0.03, frameCount * 0.01 + 3000) * height;
+                let size = noise(i * 0.03, frameCount * 0.23 + 2900) * 20;
+                
+                fill(noise(i) * 255, noise(i + 1000) * 255, noise(i + 2000) * 255, 150);
+                noStroke();
+                ellipse(x, y, size, size);
+            }
+        }
+
+        function mouseMoved() {
+            // EDIT: Modify how cubes react to mouse movement
+            let vector = new THREE.Vector3(
+                (mouseX / width) * 2 - 1,
+                -(mouseY / height) * 2 + 1,
+                0.5
+            );
+            vector.unproject(camera);
+            let dir = vector.sub(camera.position).normalize();
+            let distance = -camera.position.z / dir.z;
+            let pos = camera.position.clone().add(dir.multiplyScalar(distance));
+            cubes.forEach(cube => {
+                cube.lookAt(pos);
+            });
+        }
+
+        function windowResized() {
+            resizeCanvas(windowWidth, windowHeight);
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+    </script>
+</body>
+</html>

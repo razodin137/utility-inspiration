@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simplified Interactive Modular Architecture</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #000;
+        }
+        #container {
+            width: 100%;
+            height: 100%;
+            perspective: 1000px;
+        }
+        .module {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background-color: rgba(0, 100, 255, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <div id="container"></div>
+
+    <script>
+    (function() {
+        const container = document.getElementById('container');
+        const modules = [];
+        const moduleCount = 500;
+        let mouseX = 0, mouseY = 0;
+
+        function createModule() {
+            const module = document.createElement('div');
+            module.className = 'module';
+            module.style.left = Math.random() * window.innerWidth + 'px';
+            module.style.top = Math.random() * window.innerHeight + 'px';
+            container.appendChild(module);
+            modules.push(module);
+        }
+
+        for (let i = 0; i < moduleCount; i++) {
+            createModule();
+        }
+
+        function updateModules() {
+            modules.forEach(module => {
+                const rect = module.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                const deltaX = mouseX - centerX;
+                const deltaY = mouseY - centerY;
+                const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+                const maxDistance = 200;
+                
+                if (distance < maxDistance) {
+                    const scale = 1 + (1 - distance / maxDistance) * 0.5;
+                    const angle = Math.atan2(deltaY, deltaX);
+                    const translateX = Math.cos(angle) * (maxDistance - distance) * 0.1;
+                    const translateY = Math.sin(angle) * (maxDistance - distance) * 0.1;
+                    module.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
+                    module.style.backgroundColor = `rgba(0, 100, 255, ${0.3 + (1 - distance / maxDistance) * 0.7})`;
+                } else {
+                    module.style.transform = 'translate(0, 0) scale(1)';
+                    module.style.backgroundColor = 'rgba(0, 100, 255, 0.3)';
+                }
+            });
+        }
+
+        function handleMouseMove(e) {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            requestAnimationFrame(updateModules);
+        }
+
+        container.addEventListener('mousemove', handleMouseMove);
+
+        function handleResize() {
+            modules.forEach(module => {
+                module.style.left = Math.random() * window.innerWidth + 'px';
+                module.style.top = Math.random() * window.innerHeight + 'px';
+            });
+        }
+
+        window.addEventListener('resize', handleResize);
+    })();
+    </script>
+</body>
+</html>

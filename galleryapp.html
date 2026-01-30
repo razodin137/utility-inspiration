@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bento Portfolio Gallery</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+        .controls {
+            margin-bottom: 20px;
+        }
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        .bento-item {
+            background-color: #fff;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            position: relative;
+            aspect-ratio: 1 / 1;
+            cursor: move;
+        }
+        .bento-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .delete-btn {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background-color: rgba(255,0,0,0.7);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            font-size: 14px;
+            cursor: pointer;
+            display: none;
+        }
+        .fullscreen-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .fullscreen-image {
+            max-width: 90%;
+            max-height: 90%;
+            object-fit: contain;
+        }
+        .pagination-buttons {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+        }
+        .pagination-button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            background-color: rgba(255,255,255,0.2);
+            color: white;
+            border: none;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="controls">
+        <button id="toggle-mode">Switch to User Mode</button>
+        <button id="add-frame" style="display: inline-block;">Add Frame</button>
+        <button id="bulk-upload" style="display: inline-block;">Bulk Upload</button>
+        <button id="export-gallery">Export Gallery</button>
+    </div>
+    <div class="bento-grid" id="bento-grid"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js"></script>
+    <script>
+        const bentoGrid = document.getElementById('bento-grid');
+        const toggleModeBtn = document.getElementById('toggle-mode');
+        const addFrameBtn = document.getElementById('add-frame');
+        const bulkUploadBtn = document.getElementById('bulk-upload');
+        let isAdminMode = true;
+        let currentImageIndex = 0;
+
+        function createBentoItem(imageSrc = null) {
+            const item = document.createElement('div');
+            item.className = 'bento-item';
+            
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'delete-btn';
+            deleteBtn.textContent = 'X';
+            deleteBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (isAdminMode) {
+                    item.remove();
+                }
+            });
+            item.appendChild(deleteBtn);
+            
+            if (imageSrc) {
+                const img = document.createElement('img');
+                img.src = imageSrc;
+                img.alt = "Uploaded Image";
+                item.appendChild(img);
+            }
+            
+            item.addEventListener('click', () => {
+                if (isAdminMode && !item.querySelector('img')) {
+                    uploadImage(item);
+                } else if (!isAdminMode && item.querySelector('img')) {
+                    showFullscreenGallery(item);
+                }
+            });
+
+            return item;
+        }
+
+        function uploadImage(item) {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/*';
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        const img = document.createElement('img');
+                        img.src = event.target.result;
+                        img.alt = "Uploaded Image";
+                        item.appendChild(img);
+                    };
+                    reader.readAsDataURL(file);
+                }
+            };
+            input.click();
+        }
+
+        function showFullscreenGallery(clickedItem) {
+            const images = Array.from(bentoGrid.querySelectorAll('img'));
+            if (images.length === 0) return;
+
+            currentImageIndex = images.indexOf(clickedItem.querySelector('img'));
+
+            const fullscreenOverlay = document.createElement('div');
+            fullscreenOverlay.className = 'fullscreen-overlay';
+            
+            const fullscreenImage = document.createElement('img');
+            fullscreenImage.className = 'fullscreen-image';
+            fullscreenImage.src = images[currentImageIndex].src;
+            
+            const prevButton = document.createElement('button');
+            prevButton.textContent = 'Previous';
+            prevButton.className = 'pagination-button';
+            prevButton.onclick = () => {
+                currentImageIndex = (currentImageIndex - 1 + images.length) % images.length;
+                fullscreenImage.src = images[currentImageIndex].src;
+            };
+            
+            const nextButton = document.createElement('button');
+            nextButton.textContent = 'Next';
+            nextButton.className = 'pagination-button';
+            nextButton.onclick = () => {
+                currentImageIndex = (currentImageIndex + 1) % images.length;
+                fullscreenImage.src = images[currentImageIndex].src;
+            };
+            
+            const paginationButtons = document.createElement('div');
+            paginationButtons.className = 'pagination-buttons';
+            paginationButtons.appendChild(prevButton);
+            paginationButtons.appendChild(nextButton);
+            
+            fullscreenOverlay.appendChild(fullscreenImage);
+            fullscreenOverlay.appendChild(paginationButtons);
+            document.body.appendChild(fullscreenOverlay);
+
+            fullscreenOverlay.addEventListener('click', (e) => {
+                if (e.target === fullscreenOverlay) {
+                    fullscreenOverlay.remove();
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowLeft') prevButton.click();
+                if (e.key === 'ArrowRight') nextButton.click();
+                if (e.key === 'Escape') fullscreenOverlay.click();
+            });
+        }
+
+        function toggleAdminMode() {
+            isAdminMode = !isAdminMode;
+            toggleModeBtn.textContent = isAdminMode ? 'Switch to User Mode' : 'Switch to Admin Mode';
+            addFrameBtn.style.display = isAdminMode ? 'inline-block' : 'none';
+            bulkUploadBtn.style.display = isAdminMode ? 'inline-block' : 'none';
+            bentoGrid.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.style.display = isAdminMode ? 'block' : 'none';
+            });
+        }
+
+        function initializeBentoGrid() {
+            for (let i = 0; i < 9; i++) {
+                const item = createBentoItem();
+                bentoGrid.appendChild(item);
+            }
+
+            // Initialize drag-and-drop
+            new Sortable(bentoGrid, {
+                animation: 150,
+                ghostClass: 'sortable-ghost'
+            });
+        }
+
+        toggleModeBtn.addEventListener('click', toggleAdminMode);
+
+        addFrameBtn.addEventListener('click', () => {
+            const newItem = createBentoItem();
+            bentoGrid.appendChild(newItem);
+        });
+
+        bulkUploadBtn.addEventListener('click', () => {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/*';
+            input.multiple = true;
+            input.onchange = (e) => {
+                const files = Array.from(e.target.files);
+                files.forEach(file => {
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        const newItem = createBentoItem(event.target.result);
+                        bentoGrid.appendChild(newItem);
+                    };
+                    reader.readAsDataURL(file);
+                });
+            };
+            input.click();
+        });
+
+        document.getElementById('export-gallery').addEventListener('click', exportGallery);
+
+        function exportGallery() {
+            const images = Array.from(bentoGrid.querySelectorAll('img')).map(img => img.src);
+            
+            const htmlContent = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exported Bento Portfolio Gallery</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        .bento-item {
+            background-color: #fff;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            position: relative;
+            aspect-ratio: 1 / 1;
+        }
+        .bento-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+    </style>
+</head>
+<body>
+    <div class="bento-grid">
+        ${images.map(src => `
+        <div class="bento-item">
+            <img src="${src}" alt="Gallery Image">
+        </div>
+        `).join('')}
+    </div>
+</body>
+</html>
+            `;
+
+            const blob = new Blob([htmlContent], {type: 'text/html'});
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'bento-gallery.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        initializeBentoGrid();
+    </script>
+</body>
+</html>

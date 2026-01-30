@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solarpunk Ripple Toy</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <style>
+        body { margin: 0; padding: 0; overflow: hidden; background-color: #000; }
+    </style>
+</head>
+<body>
+    <script>
+        let ripples = [];
+        let floaters = [];
+
+        function setup() {
+            createCanvas(windowWidth, windowHeight);
+            for (let i = 0; i < 50; i++) {
+                floaters.push(new Floater());
+            }
+        }
+
+        function draw() {
+            background(0, 10);
+            
+            // Draw and update ripples
+            for (let i = ripples.length - 1; i >= 0; i--) {
+                ripples[i].update();
+                ripples[i].display();
+                if (ripples[i].isDead()) {
+                    ripples.splice(i, 1);
+                }
+            }
+            
+            // Draw and update floaters
+            for (let floater of floaters) {
+                floater.update();
+                floater.display();
+            }
+        }
+
+        function mousePressed() {
+            ripples.push(new Ripple(mouseX, mouseY));
+        }
+
+        class Ripple {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.radius = 0;
+                this.maxRadius = random(100, 200);
+                this.speed = random(2, 5);
+                this.hue = random(360);
+            }
+
+            update() {
+                this.radius += this.speed;
+            }
+
+            display() {
+                noFill();
+                stroke(this.hue, 100, 100, map(this.radius, 0, this.maxRadius, 100, 0));
+                strokeWeight(2);
+                circle(this.x, this.y, this.radius * 2);
+            }
+
+            isDead() {
+                return this.radius > this.maxRadius;
+            }
+        }
+
+        class Floater {
+            constructor() {
+                this.x = random(width);
+                this.y = random(height);
+                this.size = random(5, 20);
+                this.speed = random(0.5, 2);
+                this.angle = random(TWO_PI);
+                this.hue = random(360);
+            }
+
+            update() {
+                this.x += cos(this.angle) * this.speed;
+                this.y += sin(this.angle) * this.speed;
+                this.angle += random(-0.1, 0.1);
+
+                if (this.x < 0) this.x = width;
+                if (this.x > width) this.x = 0;
+                if (this.y < 0) this.y = height;
+                if (this.y > height) this.y = 0;
+            }
+
+            display() {
+                noStroke();
+                fill(this.hue, 100, 100, 70);
+                circle(this.x, this.y, this.size);
+                drawingContext.shadowBlur = 10;
+                drawingContext.shadowColor = color(this.hue, 100, 50);
+            }
+        }
+    </script>
+</body>
+</html>
+

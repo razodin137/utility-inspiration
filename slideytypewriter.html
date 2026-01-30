@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Centered Writing Tool</title>
+    <style>
+        body { margin: 0; font-family: Arial, sans-serif; background-color: #4a62fd; color: white; overflow: hidden; }
+        #p5Canvas { position: fixed; top: 0; left: 0; pointer-events: none; }
+        #typeInput { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); padding: 10px; width: 80%; max-width: 600px; }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+</head>
+<body>
+    <div id="p5Canvas"></div>
+    <input type="text" id="typeInput" placeholder="Type here...">
+    <script>
+        let text = "";
+        let characters = [];
+        const originX = window.innerWidth / 2;
+        const originY = window.innerHeight / 2;
+        const charWidth = 15; // Approximate width of each character
+
+        new p5((p) => {
+            p.setup = () => {
+                let canvas = p.createCanvas(window.innerWidth, window.innerHeight);
+                canvas.parent('p5Canvas');
+                p.textAlign(p.CENTER, p.CENTER);
+                p.textSize(24);
+                p.fill(255);
+            };
+
+            p.draw = () => {
+                p.clear();
+                characters.forEach((char, index) => {
+                    let targetX = originX - (characters.length - index - 1) * charWidth;
+                    char.x += (targetX - char.x) * 0.1; // Smooth animation
+                    p.text(char.value, char.x, originY);
+                });
+            };
+
+            document.getElementById('typeInput').addEventListener('input', (event) => {
+                let newText = event.target.value;
+                if (newText.length > text.length) {
+                    // Add new characters
+                    for (let i = text.length; i < newText.length; i++) {
+                        characters.push({value: newText[i], x: originX});
+                    }
+                } else if (newText.length < text.length) {
+                    // Remove characters
+                    characters = characters.slice(0, newText.length);
+                }
+                text = newText;
+            });
+
+            window.addEventListener('resize', () => {
+                p.resizeCanvas(window.innerWidth, window.innerHeight);
+            });
+        });
+    </script>
+</body>
+</html>

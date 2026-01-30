@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Web Art: Linen Drapes and Arabic Rugs</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        body { margin: 0; overflow: hidden; }
+        canvas { display: block; }
+    </style>
+</head>
+<body>
+    <script>
+        let scene, camera, renderer, linen, rug;
+        let particles = [];
+
+        function setup() {
+            createCanvas(windowWidth, windowHeight);
+            initThree();
+            createParticles();
+        }
+
+        function initThree() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, windowWidth / windowHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer();
+            renderer.setSize(windowWidth, windowHeight);
+            document.body.appendChild(renderer.domElement);
+
+            // Linen drapes
+            const linenGeometry = new THREE.PlaneGeometry(5, 10);
+            const linenMaterial = new THREE.MeshPhongMaterial({
+                color: 0xFAF0E6,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.7,
+            });
+            linen = new THREE.Mesh(linenGeometry, linenMaterial);
+            linen.position.set(0, 0, -5);
+            scene.add(linen);
+
+            // Arabic rug
+            const rugGeometry = new THREE.PlaneGeometry(8, 5);
+            const rugTexture = new THREE.TextureLoader().load('/api/placeholder/800/500');
+            const rugMaterial = new THREE.MeshBasicMaterial({
+                map: rugTexture,
+                side: THREE.DoubleSide,
+            });
+            rug = new THREE.Mesh(rugGeometry, rugMaterial);
+            rug.rotation.x = -Math.PI / 2;
+            rug.position.set(0, -3, 0);
+            scene.add(rug);
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+            scene.add(ambientLight);
+            const pointLight = new THREE.PointLight(0xffffff, 1);
+            pointLight.position.set(5, 5, 5);
+            scene.add(pointLight);
+
+            camera.position.z = 5;
+        }
+
+        function createParticles() {
+            for (let i = 0; i < 100; i++) {
+                particles.push({
+                    x: random(width),
+                    y: random(height),
+                    size: random(2, 5),
+                    speed: random(0.5, 2)
+                });
+            }
+        }
+
+        function draw() {
+            // p5.js drawing
+            clear();
+            noStroke();
+            fill(220, 20, 60, 100); // Perfumed rouge color with transparency
+            for (let particle of particles) {
+                ellipse(particle.x, particle.y, particle.size);
+                particle.y += particle.speed;
+                if (particle.y > height) {
+                    particle.y = 0;
+                    particle.x = random(width);
+                }
+            }
+
+            // Three.js rendering
+            linen.rotation.y = sin(frameCount * 0.02) * 0.1;
+            rug.rotation.z = cos(frameCount * 0.01) * 0.05;
+            renderer.render(scene, camera);
+        }
+
+        function windowResized() {
+            resizeCanvas(windowWidth, windowHeight);
+            camera.aspect = windowWidth / windowHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(windowWidth, windowHeight);
+        }
+    </script>
+</body>
+</html>

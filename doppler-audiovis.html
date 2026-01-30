@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spiral Vectorscope with Audio Player</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #1a1a1a;
+            color: #fff;
+        }
+        #container {
+            text-align: center;
+        }
+        canvas {
+            background-color: #000;
+            border-radius: 50%;
+        }
+        #controls {
+            margin-top: 20px;
+        }
+        button {
+            background-color: #4CAF50;
+            border: none;
+            color: white;
+            padding: 15px 32px;
+            text-align: center;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 16px;
+            margin: 4px 2px;
+            cursor: pointer;
+        }
+        input[type="range"] {
+            width: 200px;
+        }
+        #audioPlayer {
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <canvas id="vectorscope" width="600" height="600"></canvas>
+        <div id="controls">
+            <input type="file" id="audioFile" accept="audio/*">
+            <audio id="audioPlayer" controls></audio>
+            <br>
+            <button id="fullscreenButton">Fullscreen</button>
+            <br>
+            <input type="range" id="sensitivitySlider" min="0.1" max="5" step="0.1" value="1">
+            <label for="sensitivitySlider">Sensitivity: <span id="sensitivityValue">1</span></label>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('vectorscope');
+        const ctx = canvas.getContext('2d');
+        const fullscreenButton = document.getElementById('fullscreenButton');
+        const sensitivitySlider = document.getElementById('sensitivitySlider');
+        const sensitivityValue = document.getElementById('sensitivityValue');
+        const audioPlayer = document.getElementById('audioPlayer');
+        const audioFile = document.getElementById('audioFile');
+        let audioContext, analyser, dataArray;
+        const bufferLength = 2048;
+        let sensitivityFactor = 1;
+        let isPlaying = false;
+
+        fullscreenButton.addEventListener('click', toggleFullscreen);
+        sensitivitySlider.addEventListener('input', updateSensitivity);
+        audioFile.addEventListener('change', handleFileSelect);
+        audioPlayer.addEventListener('play', startVisualization);
+        audioPlayer.addEventListener('pause', stopVisualization);
+        audioPlayer.addEventListener('ended', stopVisualization);
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            const fileURL = URL.createObjectURL(file);
+            audioPlayer.src = fileURL;
+        }
+
+        function initAudio() {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            analyser = audioContext.createAnalyser();
+            analyser.fftSize = bufferLength * 2;
+            dataArray = new Uint8Array(bufferLength);
+
+            const source = audioContext.createMediaElementSource(audioPlayer);
+            source.connect(analyser);
+            analyser.connect(audioContext.destination);
+        }
+
+        function startVisualization() {
+            if (!audioContext) {
+                initAudio();
+            }
+            isPlaying = true;
+            requestAnimationFrame(drawVectorscope);
+        }
+
+        function stopVisualization() {
+            isPlaying = false;
+        }
+
+        function drawVectorscope() {
+            if (!isPlaying) return;
+
+            analyser.getByteTimeDomainData(dataArray);
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw background circle
+            ctx.beginPath();
+            ctx.arc(canvas.width / 2, canvas.height / 2, canvas.width / 2, 0, 2 * Math.PI);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+            ctx.fill();
+
+            // Draw the spiral
+            ctx.beginPath();
+            ctx.lineWidth = 2;
+
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const maxRadius = Math.min(canvas.width, canvas.height) / 2;
+            const spiralFactor = 0.1;
+            let radius = 0;
+
+            const maxPoints = 1000;
+            const skip = Math.max(1, Math.floor(bufferLength / maxPoints));
+
+            for (let i = 0; i < bufferLength; i += skip) {
+                const angle = (i / bufferLength) * Math.PI * 8; // 4 full rotations
+                radius += spiralFactor;
+                
+                // Normalize and apply sensitivity
+                const normalizedValue = ((dataArray[i] / 128.0) - 1) * sensitivityFactor;
+                
+                const x = centerX + Math.cos(angle) * radius * normalizedValue * maxRadius;
+                const y = centerY + Math.sin(angle) * radius * normalizedValue * maxRadius;
+                
+                ctx.strokeStyle = getColor(radius, maxRadius, normalizedValue);
+                
+                if (i === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+            }
+
+            requestAnimationFrame(drawVectorscope);
+        }
+
+        function getColor(radius, maxRadius, intensity) {
+            const hue = (radius / maxRadius) * 360;
+            const lightness = 50 + intensity * 25; // Vary lightness based on audio intensity
+            return `hsl(${hue}, 100%, ${lightness}%)`;
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        function updateSensitivity() {
+            sensitivityFactor = this.value;
+            sensitivityValue.textContent = this.value;
+        }
+
+        document.addEventListener('fullscreenchange', function() {
+            if (document.fullscreenElement) {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            } else {
+                canvas.width = 600;
+                canvas.height = 600;
+            }
+        });
+    </script>
+</body>
+</html>
